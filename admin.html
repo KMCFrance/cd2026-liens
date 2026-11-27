@@ -318,6 +318,19 @@
     <!-- ===== SÉANCES ===== -->
     <div class="tab-content" id="tab-seances">
 
+      <!-- Resynchronisation des liens -->
+      <div class="card">
+        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+          <h2>Liens direct / replay</h2>
+          <button class="btn btn-primary" onclick="synchroniserTousLesTokens()">&#8635; Resynchroniser les liens participants</button>
+        </div>
+        <div class="card-body" style="padding:12px 20px;">
+          <p style="font-size:13px;color:var(--gray-500);margin:0;">
+            Chaque modification de lien est désormais propagée automatiquement. Ce bouton force la mise à jour des pages de tous les participants (inscrits et streaming), par exemple si un replay affiche encore « Replay à venir ».
+          </p>
+        </div>
+      </div>
+
       <!-- Pré-remplir -->
       <div class="card" id="card-preremplir">
         <div class="card-header" style="display:flex;align-items:center;justify-content:space-between">
@@ -904,7 +917,12 @@
       var update = {};
       update[field] = value;
       db.collection('seances').doc(seanceId).update(update).then(function() {
-        toast('Séance mise à jour');
+        // Mettre à jour l'état local puis propager aux pages participants (tokens)
+        var s = STATE.seances.find(function(x) { return x.id === seanceId; });
+        if (s) s[field] = value;
+        toast('Séance mise à jour — propagation aux participants...');
+        return synchroniserTousLesTokens();
+      }).then(function() {
         chargerDonnees();
       }).catch(function(err) {
         toast('Erreur : ' + err.message, 'error');
@@ -914,10 +932,15 @@
     function updateSeanceDate(seanceId, value) {
       if (!value) return;
       var d = new Date(value);
+      var ts = firebase.firestore.Timestamp.fromDate(d);
       db.collection('seances').doc(seanceId).update({
-        date: firebase.firestore.Timestamp.fromDate(d)
+        date: ts
       }).then(function() {
-        toast('Date mise à jour');
+        var s = STATE.seances.find(function(x) { return x.id === seanceId; });
+        if (s) s.date = ts;
+        toast('Date mise à jour — propagation aux participants...');
+        return synchroniserTousLesTokens();
+      }).then(function() {
         chargerDonnees();
       }).catch(function(err) {
         toast('Erreur : ' + err.message, 'error');
@@ -1180,12 +1203,60 @@
 
     function rebuildAllTokens() {
       setSyncStatus('Mise à jour des tokens...');
-      var promises = STATE.personnes.map(function(p) {
-        return rebuildTokenDoc(p.id, p.token);
-      });
-      return Promise.all(promises).then(function() {
+      var queue = STATE.personnes.slice();
+      function processChunk() {
+        if (queue.length === 0) return Promise.resolve();
+        var chunk = queue.splice(0, 10);
+        return Promise.all(chunk.map(function(p) {
+          return rebuildTokenDoc(p.id, p.token).catch(function(err) {
+            console.warn('Erreur token ' + p.token + ':', err.message);
+            return null;
+          });
+        })).then(processChunk);
+      }
+      return processChunk().then(function() {
         setSyncStatus('Synchronisé');
-        toast('Tous les tokens mis à jour');
+      });
+    }
+
+    // Propage les liens/dates des séances à TOUTES les pages participants
+    // (personnes attribuées + participants streaming)
+    // File + anti-rebond : plusieurs modifications rapprochées = une seule propagation,
+    // et deux propagations ne tournent jamais en même temps
+    var SYNC_CHAIN = Promise.resolve();
+    var SYNC_TIMER = null;
+    var SYNC_WAITERS = [];
+    function synchroniserTousLesTokens() {
+      return new Promise(function(resolve) {
+        SYNC_WAITERS.push(resolve);
+        if (SYNC_TIMER) clearTimeout(SYNC_TIMER);
+        setSyncStatus('Propagation des liens en attente...');
+        SYNC_TIMER = setTimeout(function() {
+          SYNC_TIMER = null;
+          var waiters = SYNC_WAITERS; SYNC_WAITERS = [];
+          SYNC_CHAIN = SYNC_CHAIN.then(executerSynchronisation).then(function() {
+            waiters.forEach(function(r) { r(); });
+          });
+        }, 2000);
+      });
+    }
+
+    function executerSynchronisation() {
+      STATE.seances.sort(function(a, b) {
+        var da = a.date && a.date.toDate ? a.date.toDate() : new Date(a.date);
+        var db2 = b.date && b.date.toDate ? b.date.toDate() : new Date(b.date);
+        return da - db2;
+      });
+      setSyncStatus('Propagation des liens...');
+      return rebuildAllTokens().then(function() {
+        return attribuerToutesSeancesStreaming();
+      }).then(function() {
+        setSyncStatus('Synchronisé');
+        var n = STATE.personnes.length + (STATE.streaming ? STATE.streaming.length : 0);
+        toast('Liens propagés à ' + n + ' participant(s)');
+      }).catch(function(err) {
+        setSyncStatus('Erreur de synchronisation');
+        toast('Erreur de propagation : ' + err.message, 'error');
       });
     }
 

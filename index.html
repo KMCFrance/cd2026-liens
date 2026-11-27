@@ -278,6 +278,28 @@
     .support-link .support-icon {
       font-size: 15px;
     }
+    button.support-link { font-family: inherit; cursor: pointer; }
+    .support-panel {
+      background: rgba(255,255,255,0.95);
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+    .support-panel-title { font-size: 14px; color: var(--gray-700); margin-bottom: 2px; }
+    .support-email { color: var(--gray-900); user-select: all; -webkit-user-select: all; }
+    .support-panel-sub { font-size: 12.5px; color: var(--gray-500); margin-bottom: 10px; }
+    .support-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .support-btn {
+      display: inline-flex; align-items: center;
+      padding: 8px 14px; border-radius: 8px;
+      font-size: 13px; font-weight: 600; font-family: inherit;
+      background: var(--primary); color: #fff; border: none;
+      text-decoration: none; cursor: pointer;
+    }
+    .support-btn:hover { background: var(--primary-dark); }
+    .support-btn-copy { background: var(--gray-100); color: var(--gray-700); border: 1px solid var(--gray-200); }
+    .support-btn-copy:hover { background: var(--gray-200); }
     .day-sessions {
       background: rgba(255, 255, 255, 0.85);
       backdrop-filter: blur(8px);
@@ -451,6 +473,7 @@
       .top-bar-title { font-size: 13px; }
       .day-header { padding-left: 0; }
       .support-link { font-size: 12px; padding: 5px 10px; }
+      .video-player-wrap, .video-fallback-link { order: 4; }
     }
 
     @media (max-width: 440px) {
@@ -784,6 +807,29 @@
     // ============================================================
     // Rendu des séances
     // ============================================================
+    function toggleSupport(id) {
+      var el = document.getElementById(id);
+      if (el) el.hidden = !el.hidden;
+    }
+
+    function copierAdresse(btn, adresse) {
+      function ok() {
+        btn.textContent = 'Adresse copiée ✓';
+        setTimeout(function() { btn.textContent = 'Copier l\'adresse'; }, 2500);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(adresse).then(ok).catch(function() { fallbackCopy(adresse); ok(); });
+      } else { fallbackCopy(adresse); ok(); }
+    }
+
+    function fallbackCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
     function renderSeances() {
       var data = SEANCES_DATA;
       if (!data) return;
@@ -814,18 +860,34 @@
         var group = groups[key];
         var label = group.date ? formatDayLabel(group.date) : 'AUTRES';
 
-        // Construire le mailto avec nom/prénom et jour
-        var supportSubject = encodeURIComponent('Problème de connexion — ' + (data.prenom || '') + ' ' + (data.nom || ''));
-        var supportBody = encodeURIComponent('Bonjour,\n\nJe rencontre un problème technique pour accéder à la séance du ' + label.toLowerCase() + '.\n\nMerci de votre aide.\n\nCordialement,\n' + (data.prenom || '') + ' ' + (data.nom || ''));
-        var mailtoLink = 'mailto:livestream@kadampafrance.org?subject=' + supportSubject + '&body=' + supportBody;
+        // Contact support : panneau avec plusieurs façons d'écrire
+        // (le mailto seul ne fait rien chez les personnes sans logiciel de messagerie)
+        var nomComplet = ((data.prenom || '') + ' ' + (data.nom || '')).trim();
+        var sujet = 'Problème de connexion — ' + nomComplet;
+        var corps = 'Bonjour,\n\nJe rencontre un problème technique pour accéder à la séance du ' + label.toLowerCase().replace(/\.$/, '') + '.\n\nMerci de votre aide.\n\nCordialement,\n' + nomComplet;
+        var SUPPORT_EMAIL = 'livestream@kadampafrance.org';
+        var gmailUrl = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(SUPPORT_EMAIL) + '&su=' + encodeURIComponent(sujet) + '&body=' + encodeURIComponent(corps);
+        var outlookUrl = 'https://outlook.live.com/mail/0/deeplink/compose?to=' + encodeURIComponent(SUPPORT_EMAIL) + '&subject=' + encodeURIComponent(sujet) + '&body=' + encodeURIComponent(corps);
+        var mailtoUrl = 'mailto:' + SUPPORT_EMAIL + '?subject=' + encodeURIComponent(sujet) + '&body=' + encodeURIComponent(corps);
+        var panelId = 'support-' + key.replace(/[^a-zA-Z0-9]/g, '_');
 
         html += '<div class="day-group">';
         html += '  <div class="day-header">';
         html += '    <div class="day-label">' + label + '</div>';
-        html += '    <a class="support-link" href="' + mailtoLink + '">';
+        html += '    <button type="button" class="support-link" onclick="toggleSupport(\'' + panelId + '\')">';
         html += '      <span class="support-icon">&#9993;</span>';
         html += '      Un problème technique ? Contactez-nous';
-        html += '    </a>';
+        html += '    </button>';
+        html += '  </div>';
+        html += '  <div class="support-panel" id="' + panelId + '" hidden>';
+        html += '    <p class="support-panel-title">Écrivez-nous à <strong class="support-email">' + SUPPORT_EMAIL + '</strong></p>';
+        html += '    <p class="support-panel-sub">Objet : <em>' + escapeHtml(sujet) + '</em></p>';
+        html += '    <div class="support-actions">';
+        html += '      <a class="support-btn" href="' + escapeHtml(gmailUrl) + '" target="_blank" rel="noopener">Ouvrir dans Gmail</a>';
+        html += '      <a class="support-btn" href="' + escapeHtml(outlookUrl) + '" target="_blank" rel="noopener">Ouvrir dans Outlook / Hotmail</a>';
+        html += '      <a class="support-btn" href="' + escapeHtml(mailtoUrl) + '">Ma messagerie habituelle</a>';
+        html += '      <button type="button" class="support-btn support-btn-copy" onclick="copierAdresse(this, \'' + SUPPORT_EMAIL + '\')">Copier l\'adresse</button>';
+        html += '    </div>';
         html += '  </div>';
         html += '  <div class="day-sessions">';
 
@@ -901,7 +963,10 @@
         html += '</div>';
       });
 
+      // Garder ouverts les panneaux de contact déjà ouverts (rafraîchissement auto)
+      var ouverts = Array.prototype.map.call(container.querySelectorAll('.support-panel:not([hidden])'), function(el) { return el.id; });
       container.innerHTML = html;
+      ouverts.forEach(function(id) { var el = document.getElementById(id); if (el) el.hidden = false; });
     }
 
     function escapeHtml(text) {
