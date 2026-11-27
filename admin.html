@@ -755,11 +755,11 @@
         html += '<td><input class="input input-sm" type="number" value="' + (s.duree || 90) + '" min="1" onchange="updateSeanceField(\'' + s.id + '\',\'duree\',parseInt(this.value)||90)" style="width:55px;text-align:center"></td>';
         // Lien direct
         html += '<td>';
-        html += '<input class="input input-sm" value="' + esc(s.lienDirect || '') + '" placeholder="Ajouter..." onchange="updateSeanceField(\'' + s.id + '\',\'lienDirect\',this.value)" style="width:180px">';
+        html += '<input class="input input-sm" value="' + esc(s.lienDirect || '') + '" placeholder="Coller le lien ou le code Vimeo..." onchange="this.value=extractVimeoUrl(this.value);updateSeanceField(\'' + s.id + '\',\'lienDirect\',this.value)" style="width:180px">';
         html += '</td>';
         // Lien replay
         html += '<td>';
-        html += '<input class="input input-sm" value="' + esc(s.lienReplay || '') + '" placeholder="Ajouter..." onchange="updateSeanceField(\'' + s.id + '\',\'lienReplay\',this.value)" style="width:180px">';
+        html += '<input class="input input-sm" value="' + esc(s.lienReplay || '') + '" placeholder="Coller le lien ou le code Vimeo..." onchange="this.value=extractVimeoUrl(this.value);updateSeanceField(\'' + s.id + '\',\'lienReplay\',this.value)" style="width:180px">';
         html += '</td>';
         html += '<td><button class="btn btn-danger btn-xs" onclick="supprimerSeance(\'' + s.id + '\')">Supprimer</button></td>';
         html += '</tr>';
@@ -801,7 +801,20 @@
       });
     }
 
+    function extractVimeoUrl(value) {
+      // Si l'utilisateur colle un code d'incrustation HTML (iframe/div), on extrait l'URL
+      if (value && (value.indexOf('<iframe') !== -1 || value.indexOf('<div') !== -1)) {
+        var match = value.match(/src=["']([^"']+)["']/);
+        if (match && match[1]) return match[1];
+      }
+      return value;
+    }
+
     function updateSeanceField(seanceId, field, value) {
+      // Pour les champs de lien vidéo, extraire l'URL si c'est un code d'incrustation
+      if (field === 'lienDirect' || field === 'lienReplay') {
+        value = extractVimeoUrl(value);
+      }
       var update = {};
       update[field] = value;
       db.collection('seances').doc(seanceId).update(update).then(function() {
