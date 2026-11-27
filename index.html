@@ -693,6 +693,12 @@
     function vimeoEmbedUrl(url) {
       if (!url) return null;
       url = url.trim();
+      // Si c'est un code d'incrustation HTML (iframe/div collé), extraire l'URL src
+      if (url.indexOf('<iframe') !== -1 || url.indexOf('<div') !== -1) {
+        var srcMatch = url.match(/src=["']([^"']+)["']/);
+        if (srcMatch && srcMatch[1]) url = srcMatch[1];
+        else return null;
+      }
       if (url.indexOf('player.vimeo.com') !== -1) return url;
 
       var eventMatch = url.match(/vimeo\.com\/event\/([A-Za-z0-9]+)/);

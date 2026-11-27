@@ -755,11 +755,11 @@
         html += '<td><input class="input input-sm" type="number" value="' + (s.duree || 90) + '" min="1" onchange="updateSeanceField(\'' + s.id + '\',\'duree\',parseInt(this.value)||90)" style="width:55px;text-align:center"></td>';
         // Lien direct
         html += '<td>';
-        html += '<input class="input input-sm" value="' + esc(s.lienDirect || '') + '" placeholder="Coller le lien ou le code Vimeo..." onchange="this.value=extractVimeoUrl(this.value);updateSeanceField(\'' + s.id + '\',\'lienDirect\',this.value)" style="width:180px">';
+        html += '<input class="input input-sm" value="' + esc(extractVimeoUrl(s.lienDirect || '')) + '" placeholder="Coller le lien ou le code Vimeo..." onchange="this.value=extractVimeoUrl(this.value);updateSeanceField(\'' + s.id + '\',\'lienDirect\',this.value)" style="width:180px">';
         html += '</td>';
         // Lien replay
         html += '<td>';
-        html += '<input class="input input-sm" value="' + esc(s.lienReplay || '') + '" placeholder="Coller le lien ou le code Vimeo..." onchange="this.value=extractVimeoUrl(this.value);updateSeanceField(\'' + s.id + '\',\'lienReplay\',this.value)" style="width:180px">';
+        html += '<input class="input input-sm" value="' + esc(extractVimeoUrl(s.lienReplay || '')) + '" placeholder="Coller le lien ou le code Vimeo..." onchange="this.value=extractVimeoUrl(this.value);updateSeanceField(\'' + s.id + '\',\'lienReplay\',this.value)" style="width:180px">';
         html += '</td>';
         html += '<td><button class="btn btn-danger btn-xs" onclick="supprimerSeance(\'' + s.id + '\')">Supprimer</button></td>';
         html += '</tr>';
