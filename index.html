@@ -638,13 +638,19 @@
 
       if (REFRESH_INTERVAL) clearInterval(REFRESH_INTERVAL);
       REFRESH_INTERVAL = setInterval(function() {
-        // Recharger depuis Firebase pour avoir les mises à jour
+        // Ne pas re-rendre si un lecteur vidéo est en cours de lecture
+        // (sinon l'iframe Vimeo serait détruite et la vidéo coupée)
+        var playerActif = document.querySelector('.video-player-wrap.playing');
+
         var token = getTokenFromUrl();
         if (token) {
           db.collection('tokens').doc(token).get().then(function(doc) {
             if (doc.exists) {
               SEANCES_DATA = doc.data();
-              renderSeances();
+              // Re-rendre seulement si aucun player n'est actif
+              if (!playerActif) {
+                renderSeances();
+              }
             }
           });
         }
