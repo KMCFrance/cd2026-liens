@@ -341,16 +341,18 @@
 
     /* Info box */
     .info-box {
-      background: rgba(232, 245, 240, 0.85);
+      background: rgba(232, 245, 240, 0.95);
       backdrop-filter: blur(8px);
       border-radius: 12px;
       padding: 20px 24px;
       margin-top: 24px;
+      margin-bottom: 28px;
+      border: 1px solid rgba(49, 143, 125, 0.2);
     }
-    .info-box h3 { font-size: 14px; font-weight: 600; color: #065F46; margin-bottom: 10px; }
+    .info-box h3 { font-size: 14px; font-weight: 700; color: #064E3B; margin-bottom: 10px; }
     .info-box ul { list-style: none; padding: 0; }
     .info-box li {
-      font-size: 13px; color: #065F46; line-height: 1.7;
+      font-size: 13px; color: #1B4332; line-height: 1.7;
       padding-left: 16px; position: relative;
     }
     .info-box li::before {
@@ -845,7 +847,8 @@
               break;
           }
 
-          html += '<div class="session-row' + (showPlayer ? ' has-player' : '') + '">';
+          var hasExtra = showPlayer || ((status.status === 'live' && s.lienDirect) || (status.status === 'replay' && s.lienReplay));
+          html += '<div class="session-row' + (hasExtra ? ' has-player' : '') + '">';
           html += '  <div class="session-time-col">' + time + '</div>';
           html += '  <div class="session-name-col">' + escapeHtml(s.nom) + '</div>';
 
@@ -877,14 +880,18 @@
             html += '    <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#fff;font-size:48px;pointer-events:none;z-index:5;text-shadow:0 2px 8px rgba(0,0,0,.5)">&#9654;</div>';
             html += '  </div>';
             html += '</div>';
+          }
 
-            // Lien de secours vers la vidéo originale
-            var originalLink = (status.status === 'live') ? s.lienDirect : s.lienReplay;
-            if (originalLink) {
-              html += '<div class="video-fallback-link">';
+          // Lien de secours : toujours affiché quand un lien direct ou replay existe
+          var originalLink = (status.status === 'live') ? s.lienDirect : (status.status === 'replay' ? s.lienReplay : null);
+          if (originalLink) {
+            html += '<div class="video-fallback-link">';
+            if (showPlayer) {
               html += 'Si la vidéo ne s\'affiche pas, <a href="' + escapeHtml(originalLink.trim()) + '" target="_blank" rel="noopener">cliquez ici pour ouvrir le ' + (status.status === 'live' ? 'direct' : 'replay') + ' dans un nouvel onglet</a>';
-              html += '</div>';
+            } else {
+              html += '<a href="' + escapeHtml(originalLink.trim()) + '" target="_blank" rel="noopener">Ouvrir le ' + (status.status === 'live' ? 'direct' : 'replay') + ' dans un nouvel onglet</a>';
             }
+            html += '</div>';
           }
 
           html += '</div>';
