@@ -328,23 +328,6 @@
       position: absolute; left: 0;
     }
 
-    /* Viewer count */
-    .viewer-count {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 12px;
-      color: var(--gray-400);
-      margin-left: 10px;
-      font-weight: 500;
-    }
-    .viewer-count .viewer-dot {
-      display: inline-block;
-      width: 6px; height: 6px;
-      background: #22C55E;
-      border-radius: 50%;
-    }
-
     /* Video player embed */
     .session-row.has-player { flex-wrap: wrap; }
     .video-player-wrap {
@@ -525,8 +508,9 @@
 
     var SEANCES_DATA = null;
     var REFRESH_INTERVAL = null;
-    var VIEWER_ID = 'v_' + Math.random().toString(36).substr(2, 9) + Date.now().toString(36);
-    var VIEWER_COUNTS = {};
+    // Compteur de viewers désactivé — Vimeo affiche déjà ce compteur
+    // var VIEWER_ID = 'v_' + Math.random().toString(36).substr(2, 9) + Date.now().toString(36);
+    // var VIEWER_COUNTS = {};
 
     // ============================================================
     // Date / heure
@@ -634,7 +618,6 @@
 
       SEANCES_DATA = data;
       renderSeances();
-      sendHeartbeats();
 
       if (REFRESH_INTERVAL) clearInterval(REFRESH_INTERVAL);
       REFRESH_INTERVAL = setInterval(function() {
@@ -654,39 +637,7 @@
             }
           });
         }
-        sendHeartbeats();
-      }, 30000);
-    }
-
-    // ============================================================
-    // Heartbeat (compteur de participants) via Firestore
-    // ============================================================
-    function sendHeartbeats() {
-      if (!SEANCES_DATA || !SEANCES_DATA.seances) return;
-      SEANCES_DATA.seances.forEach(function(s) {
-        var status = getSeanceStatus(s);
-        if (status.status === 'live' || status.status === 'replay') {
-          var seanceKey = slugify(s.nom);
-          var now = Date.now();
-
-          // Écrire la présence de ce viewer
-          db.collection('presence').doc(seanceKey).collection('viewers').doc(VIEWER_ID).set({
-            lastSeen: firebase.firestore.FieldValue.serverTimestamp(),
-            ts: now
-          }).catch(function() {});
-
-          // Lire le nombre de viewers actifs (vus dans les 90 dernières secondes)
-          var cutoff = new Date(now - 90000);
-          db.collection('presence').doc(seanceKey).collection('viewers')
-            .where('ts', '>', cutoff.getTime())
-            .get()
-            .then(function(snap) {
-              VIEWER_COUNTS[s.nom] = snap.size;
-              var el = document.getElementById('vc-' + seanceKey);
-              if (el) el.textContent = snap.size;
-            }).catch(function() {});
-        }
-      });
+      }, 120000); // 120s — compatible avec 100 personnes sur le plan gratuit Firebase
     }
 
     function slugify(str) {
@@ -832,17 +783,12 @@
           html += '  <div class="session-time-col">' + time + '</div>';
           html += '  <div class="session-name-col">' + escapeHtml(s.nom) + '</div>';
 
-          var viewerCount = VIEWER_COUNTS[s.nom] || 0;
-          var vcHtml = '<span class="viewer-count"><span class="viewer-dot"></span><span id="vc-' + slugify(s.nom) + '">' + (viewerCount > 0 ? viewerCount : '—') + '</span></span>';
-
           switch (status.status) {
             case 'live':
               html += '<span class="badge-status badge-live"><span class="live-dot"></span> EN DIRECT</span>';
-              html += vcHtml;
               break;
             case 'replay':
               html += '<span class="badge-status badge-replay">Replay</span>';
-              html += vcHtml;
               break;
             case 'replay-soon':
               html += '<span class="badge-status badge-replay-soon">Replay à venir</span>';
