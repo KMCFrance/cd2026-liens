@@ -737,17 +737,26 @@
         db.collection('seances').orderBy('date').get(),
         db.collection('personnes').orderBy('nom').get(),
         db.collection('attributions').get(),
-        db.collection('envois').orderBy('horodatage', 'desc').limit(100).get(),
-        db.collection('streaming').orderBy('nom').get()
+        db.collection('envois').orderBy('horodatage', 'desc').limit(100).get()
       ]).then(function(results) {
         STATE.seances = results[0].docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); });
         STATE.personnes = results[1].docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); });
         STATE.attributions = results[2].docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); });
         STATE.envois = results[3].docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); });
-        STATE.streaming = results[4].docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); });
 
         renderAll();
         setSyncStatus('Synchronisé');
+
+        // Charger streaming séparément (la collection peut ne pas encore exister dans les règles)
+        db.collection('streaming').orderBy('nom').get().then(function(snap) {
+          STATE.streaming = snap.docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); });
+          renderStreaming();
+          renderDashboard();
+        }).catch(function(e) {
+          console.warn('Collection streaming non accessible (normal si règles Firestore non mises à jour):', e.message);
+          STATE.streaming = [];
+          renderStreaming();
+        });
       }).catch(function(err) {
         console.error('Erreur chargement:', err);
         setSyncStatus('Erreur de connexion');
@@ -1487,7 +1496,7 @@
       var baseUrl = SITE_BASE_URL || (window.location.origin + window.location.pathname.replace(/admin\.html.*/, ''));
 
       // Reconstruire le token de cette personne
-      rebuildTokenDoc(p).then(function() {
+      rebuildTokenDoc(p.id, p.token).then(function() {
         var seanceIds = STATE.attributions
           .filter(function(a) { return a.personneId === personneId; })
           .map(function(a) { return a.seanceId; });
@@ -1736,7 +1745,7 @@
 
       var total = pendingCSVData.length;
       var done = 0;
-      var errors = 0;
+      var importErrors = 0;
 
       // Importer par batch Firestore (max 500 par batch)
       var batchSize = 400; // laisser de la marge pour les tokens
@@ -1745,21 +1754,33 @@
         batches.push(pendingCSVData.slice(i, i + batchSize));
       }
 
+      // Garder les tokens générés pour créer les token docs après
+      var importedTokens = [];
+
       function processBatch(batchIndex) {
         if (batchIndex >= batches.length) {
-          // Terminé — recharger et attribuer toutes les séances
+          // Terminé — recharger les données
           progressText.textContent = 'Attribution des séances...';
-          chargerDonnees();
-          setTimeout(function() {
-            attribuerToutesSeancesStreaming().then(function() {
-              progressText.textContent = 'Import terminé !';
-              toast(total + ' participant(s) streaming importé(s)');
-              setTimeout(function() { progressDiv.style.display = 'none'; }, 2000);
-              pendingCSVData = [];
-              document.getElementById('csv-streaming-file').value = '';
-              chargerDonnees();
-            });
-          }, 500);
+
+          // Recharger puis créer les token docs
+          db.collection('streaming').orderBy('nom').get().then(function(snap) {
+            STATE.streaming = snap.docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); });
+            return attribuerToutesSeancesStreaming();
+          }).then(function() {
+            progressText.textContent = 'Import terminé !';
+            toast(done + ' participant(s) streaming importé(s)' + (importErrors > 0 ? ' (' + importErrors + ' erreur(s))' : ''));
+            setTimeout(function() { progressDiv.style.display = 'none'; }, 2000);
+            pendingCSVData = [];
+            document.getElementById('csv-streaming-file').value = '';
+            renderStreaming();
+            renderDashboard();
+          }).catch(function(err) {
+            progressText.textContent = 'Import terminé (tokens en attente)';
+            toast('Participants importés mais erreur tokens : ' + err.message + '. Vérifiez les règles Firestore.', 'error');
+            setTimeout(function() { progressDiv.style.display = 'none'; }, 3000);
+            pendingCSVData = [];
+            chargerDonnees();
+          });
           return;
         }
 
@@ -1777,6 +1798,7 @@
             emailSent: false,
             importedAt: firebase.firestore.FieldValue.serverTimestamp()
           });
+          importedTokens.push({ token: token, prenom: d.prenom, nom: d.nom, email: d.email });
         });
 
         batch.commit().then(function() {
@@ -1785,9 +1807,17 @@
           progressCount.textContent = done + '/' + total;
           processBatch(batchIndex + 1);
         }).catch(function(err) {
-          toast('Erreur batch : ' + err.message, 'error');
-          errors += currentBatch.length;
+          importErrors += currentBatch.length;
           done += currentBatch.length;
+          progressBar.style.width = Math.round((done / total) * 100) + '%';
+          progressCount.textContent = done + '/' + total;
+          if (err.message && err.message.indexOf('permissions') !== -1) {
+            toast('Erreur permissions Firestore : ajoutez la collection "streaming" dans les règles Firebase', 'error');
+            progressDiv.style.display = 'none';
+            pendingCSVData = [];
+            return; // stop
+          }
+          toast('Erreur batch : ' + err.message, 'error');
           processBatch(batchIndex + 1);
         });
       }
@@ -1797,27 +1827,41 @@
 
     function attribuerToutesSeancesStreaming() {
       // Pour chaque participant streaming, créer un token document avec TOUTES les séances
-      var promises = STATE.streaming.map(function(p) {
-        var tokenData = {
-          prenom: p.prenom,
-          nom: p.nom,
-          personneId: p.id,
-          isStreaming: true,
-          seances: STATE.seances.map(function(s) {
-            return {
-              nom: s.nom,
-              date: s.date,
-              duree: s.duree || 90,
-              lienDirect: s.lienDirect || '',
-              lienReplay: s.lienReplay || ''
-            };
-          }),
-          totalAttributions: STATE.seances.length,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        };
-        return db.collection('tokens').doc(p.token).set(tokenData);
-      });
-      return Promise.all(promises);
+      // Traiter par lots de 10 pour éviter trop de requêtes simultanées
+      var queue = STATE.streaming.slice();
+      var batchSize = 10;
+
+      function processChunk() {
+        if (queue.length === 0) return Promise.resolve();
+        var chunk = queue.splice(0, batchSize);
+        var promises = chunk.map(function(p) {
+          if (!p.token) return Promise.resolve();
+          var tokenData = {
+            prenom: p.prenom,
+            nom: p.nom,
+            personneId: p.id,
+            isStreaming: true,
+            seances: STATE.seances.map(function(s) {
+              return {
+                nom: s.nom,
+                date: s.date,
+                duree: s.duree || 90,
+                lienDirect: s.lienDirect || '',
+                lienReplay: s.lienReplay || ''
+              };
+            }),
+            totalAttributions: STATE.seances.length,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          };
+          return db.collection('tokens').doc(p.token).set(tokenData).catch(function(err) {
+            console.warn('Erreur token streaming ' + p.token + ':', err.message);
+            return null; // ne pas bloquer les autres
+          });
+        });
+        return Promise.all(promises).then(processChunk);
+      }
+
+      return processChunk();
     }
 
     function toggleSelectAllStreaming() {
