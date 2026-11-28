@@ -187,6 +187,68 @@
     .stat-card .stat-value { font-size: 28px; font-weight: 700; color: var(--gray-900); }
     .stat-card .stat-label { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
 
+    /* ========== ATTRIBUTIONS (matrice) ========== */
+    #tab-attributions { max-width: 1320px; }
+    .attr-header { flex-wrap: wrap; gap: 12px; }
+    .attr-sub { font-size: 12.5px; color: var(--gray-500); margin-top: 2px; }
+    .attr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .attr-toolbar { padding: 12px 20px; background: var(--gray-50); border-bottom: 1px solid var(--gray-200); }
+    .attr-search {
+      width: 100%; max-width: 340px; padding: 8px 12px; border: 1px solid var(--gray-300);
+      border-radius: 8px; font: inherit; font-size: 13px; background: var(--white);
+    }
+    .attr-wrap { overflow: auto; max-height: 72vh; }
+    .attr-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
+    .attr-table th, .attr-table td { background: var(--white); border-bottom: 1px solid var(--gray-100); }
+    .attr-table thead th {
+      position: sticky; z-index: 2; background: var(--gray-50);
+      text-transform: none; letter-spacing: 0; color: var(--gray-800);
+    }
+    .attr-table thead tr.attr-days th { top: 0; height: 30px; }
+    .attr-table thead tr.attr-ses th { top: 30px; border-bottom: 1px solid var(--gray-200); }
+    .attr-table .attr-days th {
+      font-size: 11px; letter-spacing: .8px; text-transform: uppercase; color: var(--gray-700);
+      padding: 8px 4px 2px; text-align: center; font-weight: 700; border-bottom: none;
+    }
+    .attr-table .attr-ses th { padding: 2px 4px 8px; text-align: center; font-weight: 500; vertical-align: bottom; min-width: 56px; }
+    .attr-table .attr-ses .h { display: block; font-size: 12px; font-weight: 700; color: var(--gray-800); }
+    .attr-table .attr-ses .n { display: block; font-size: 11px; color: var(--gray-500); line-height: 1.25; white-space: nowrap; }
+    .attr-table .attr-ses .c { display: block; margin-top: 4px; }
+    .attr-table .attr-ses .c input { width: 13px; height: 13px; accent-color: var(--green); cursor: pointer; }
+    .attr-table th.live { background: #FEF2F2; }
+    .attr-table th.live .h { color: var(--red); }
+    .attr-table .dsep { border-left: 2px solid var(--gray-200); }
+    .attr-table .attr-left {
+      position: sticky; left: 0; z-index: 1; text-align: left; padding: 10px 14px;
+      min-width: 200px; border-right: 1px solid var(--gray-200);
+    }
+    .attr-table thead .attr-left { z-index: 4; top: 0; vertical-align: bottom; font-size: 11px; letter-spacing: .8px; text-transform: uppercase; color: var(--gray-700); font-weight: 700; padding-bottom: 10px; }
+    .attr-table .attr-left .nm { font-weight: 600; color: var(--gray-900); }
+    .attr-table .attr-left .em { font-size: 11.5px; color: var(--gray-500); }
+    .attr-table td.cb { text-align: center; padding: 0; }
+    .attr-table td.cb input { width: 17px; height: 17px; accent-color: var(--primary); cursor: pointer; }
+    .attr-table td.cb.on { background: #FFF8F3; }
+    .attr-table .attr-right {
+      position: sticky; right: 0; z-index: 1; border-left: 1px solid var(--gray-200);
+      padding: 8px 12px; min-width: 250px;
+    }
+    .attr-table thead .attr-right { z-index: 4; top: 0; vertical-align: bottom; text-align: left; font-size: 11px; letter-spacing: .8px; text-transform: uppercase; color: var(--gray-700); font-weight: 700; padding-bottom: 10px; }
+    .attr-table tbody tr:hover td { background: #FAFAFB; }
+    .attr-table tbody tr:hover td.cb.on { background: #FFF1E6; }
+    .attr-send { display: flex; align-items: center; gap: 10px; }
+    .attr-st { font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
+    .attr-st.ok { background: var(--green-light); color: #1F6457; }
+    .attr-st.err { background: var(--red-light); color: #B91C1C; cursor: help; }
+    .attr-st.go { background: #FFF7ED; color: #9A3412; }
+    .attr-spin {
+      display: inline-block; width: 10px; height: 10px; border: 2px solid #FDBA74;
+      border-top-color: #9A3412; border-radius: 50%; margin-right: 5px; vertical-align: -1px;
+      animation: attrspin .7s linear infinite;
+    }
+    @keyframes attrspin { to { transform: rotate(360deg); } }
+    .attr-empty-search td { text-align: center; color: var(--gray-400); padding: 24px; }
+
+    .no-replay-label { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--gray-600); cursor: pointer; white-space: nowrap; }
     /* Checkbox style */
     .attr-cb { width: 16px; height: 16px; cursor: pointer; accent-color: var(--primary); }
 
@@ -456,15 +518,22 @@
     <!-- ===== ATTRIBUTIONS ===== -->
     <div class="tab-content" id="tab-attributions">
       <div class="card">
-        <div class="card-header">
-          <h2>Matrice des attributions</h2>
-          <div style="display:flex;gap:8px">
+        <div class="card-header attr-header">
+          <div>
+            <h2>Attributions et envoi des liens</h2>
+            <div class="attr-sub">Cochez les séances de chaque participant, puis envoyez-lui son lien personnel.</div>
+          </div>
+          <div class="attr-actions">
             <button class="btn btn-green btn-sm" onclick="attribuerToutATous()">Tout cocher</button>
             <button class="btn btn-secondary btn-sm" onclick="decocherTout()">Tout décocher</button>
+            <button class="btn btn-primary btn-sm" id="btn-envoyer-non-envoyes" onclick="envoyerNonEnvoyesAttr()">Envoyer à tous les « non envoyés »</button>
           </div>
         </div>
-        <div class="card-body" style="padding:0;overflow-x:auto">
-          <table id="attributions-table">
+        <div class="attr-toolbar">
+          <input type="search" id="attr-search" class="attr-search" placeholder="Rechercher un nom ou un email…" oninput="filtrerAttributions()">
+        </div>
+        <div class="attr-wrap">
+          <table id="attributions-table" class="attr-table">
             <thead id="attr-thead"></thead>
             <tbody id="attr-tbody"></tbody>
           </table>
@@ -822,6 +891,18 @@
     // ============================================================
     function renderSeances() {
       var tbody = document.getElementById('seances-tbody');
+      // Ne pas effacer un champ en cours de saisie : on redessine quand on quitte le champ
+      if (tbody && document.activeElement && tbody.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'checkbox') {
+        if (window.__renduSeancesDiffere) return;
+        window.__renduSeancesDiffere = true;
+        var champ = document.activeElement;
+        champ.addEventListener('blur', function relancer() {
+          champ.removeEventListener('blur', relancer);
+          window.__renduSeancesDiffere = false;
+          setTimeout(renderSeances, 50);
+        });
+        return;
+      }
       // Masquer le bouton pré-remplir s'il y a déjà des séances
       var cardPre = document.getElementById('card-preremplir');
       if (cardPre) cardPre.style.display = STATE.seances.length > 0 ? 'none' : '';
@@ -847,18 +928,19 @@
         html += '<tr>';
         html += '<td>' + esc(s.numId || s.id.substr(0,4)) + '</td>';
         // Nom modifiable
-        html += '<td><input class="input input-sm" value="' + esc(s.nom) + '" onchange="updateSeanceField(\'' + s.id + '\',\'nom\',this.value)" style="width:200px;font-weight:600"></td>';
+        html += '<td><input class="input input-sm" value="' + escAttr(s.nom) + '" onchange="updateSeanceField(\'' + s.id + '\',\'nom\',this.value)" style="width:200px;font-weight:600"></td>';
         // Date modifiable
         html += '<td><input class="input input-sm" type="datetime-local" value="' + dtLocal + '" onchange="updateSeanceDate(\'' + s.id + '\',this.value)" style="width:155px;font-size:11px"></td>';
         // Durée modifiable
         html += '<td><input class="input input-sm" type="number" value="' + (s.duree || 90) + '" min="1" onchange="updateSeanceField(\'' + s.id + '\',\'duree\',parseInt(this.value)||90)" style="width:55px;text-align:center"></td>';
         // Lien direct
         html += '<td>';
-        html += '<input class="input input-sm" value="' + esc(extractVimeoUrl(s.lienDirect || '')) + '" placeholder="Coller le lien ou le code Vimeo..." onchange="this.value=extractVimeoUrl(this.value);updateSeanceField(\'' + s.id + '\',\'lienDirect\',this.value)" style="width:180px">';
+        html += '<input class="input input-sm" value="' + escAttr(extractVimeoUrl(s.lienDirect || '')) + '" placeholder="Coller le lien ou le code Vimeo..." onchange="this.value=extractVimeoUrl(this.value);updateSeanceField(\'' + s.id + '\',\'lienDirect\',this.value)" style="width:180px">';
         html += '</td>';
         // Lien replay
         html += '<td>';
-        html += '<input class="input input-sm" value="' + esc(extractVimeoUrl(s.lienReplay || '')) + '" placeholder="Coller le lien ou le code Vimeo..." onchange="this.value=extractVimeoUrl(this.value);updateSeanceField(\'' + s.id + '\',\'lienReplay\',this.value)" style="width:180px">';
+        html += '<input class="input input-sm" value="' + escAttr(extractVimeoUrl(s.lienReplay || '')) + '" placeholder="' + (s.pasDeReplay ? 'Pas de replay pour cette séance' : 'Coller le lien ou le code Vimeo...') + '"' + (s.pasDeReplay ? ' disabled' : '') + ' onchange="this.value=extractVimeoUrl(this.value);updateSeanceField(\'' + s.id + '\',\'lienReplay\',this.value)" style="width:180px' + (s.pasDeReplay ? ';opacity:.5' : '') + '">';
+        html += '<label class="no-replay-label"><input type="checkbox" class="attr-cb"' + (s.pasDeReplay ? ' checked' : '') + ' onchange="updateSeanceField(\'' + s.id + '\',\'pasDeReplay\',this.checked)"> Pas de replay</label>';
         html += '</td>';
         html += '<td><button class="btn btn-danger btn-xs" onclick="supprimerSeance(\'' + s.id + '\')">Supprimer</button></td>';
         html += '</tr>';
@@ -889,6 +971,7 @@
         numId: numId
       }).then(function() {
         toast('Séance ajoutée');
+        chargerDonneesPromise().then(function() { return synchroniserTousLesTokens(); }).catch(function(e) { toast('Erreur : ' + e.message, 'error'); });
         document.getElementById('new-seance-nom').value = '';
         document.getElementById('new-seance-date').value = '';
         document.getElementById('new-seance-duree').value = '90';
@@ -904,9 +987,16 @@
       // Si l'utilisateur colle un code d'incrustation HTML (iframe/div), on extrait l'URL
       if (value && (value.indexOf('<iframe') !== -1 || value.indexOf('<div') !== -1)) {
         var match = value.match(/src=["']([^"']+)["']/);
-        if (match && match[1]) return match[1];
+        if (match && match[1]) return match[1].replace(/&amp;/g, '&');
       }
       return value;
+    }
+
+    // Un seul rechargement complet par vague de modifications
+    var RELOAD_TIMER = null;
+    function rechargerApresSynchro() {
+      if (RELOAD_TIMER) clearTimeout(RELOAD_TIMER);
+      RELOAD_TIMER = setTimeout(function() { RELOAD_TIMER = null; chargerDonnees(); }, 300);
     }
 
     function updateSeanceField(seanceId, field, value) {
@@ -923,7 +1013,7 @@
         toast('Séance mise à jour — propagation aux participants...');
         return synchroniserTousLesTokens();
       }).then(function() {
-        chargerDonnees();
+        rechargerApresSynchro();
       }).catch(function(err) {
         toast('Erreur : ' + err.message, 'error');
       });
@@ -941,7 +1031,7 @@
         toast('Date mise à jour — propagation aux participants...');
         return synchroniserTousLesTokens();
       }).then(function() {
-        chargerDonnees();
+        rechargerApresSynchro();
       }).catch(function(err) {
         toast('Erreur : ' + err.message, 'error');
       });
@@ -986,7 +1076,7 @@
 
       batch.commit().then(function() {
         toast('11 séances ajoutées avec succès !');
-        chargerDonnees();
+        chargerDonneesPromise().then(function() { return synchroniserTousLesTokens(); }).catch(function(e) { toast('Erreur : ' + e.message, 'error'); });
       }).catch(function(err) {
         toast('Erreur : ' + err.message, 'error');
         btn.disabled = false;
@@ -1005,8 +1095,8 @@
       batch.delete(db.collection('seances').doc(seanceId));
 
       batch.commit().then(function() {
-        toast('Séance supprimée');
-        chargerDonnees();
+        toast('Séance supprimée — mise à jour des pages participants...');
+        chargerDonneesPromise().then(function() { return synchroniserTousLesTokens(); }).catch(function(e) { toast('Erreur : ' + e.message, 'error'); });
       }).catch(function(err) {
         toast('Erreur : ' + err.message, 'error');
       });
@@ -1132,6 +1222,14 @@
     }
 
     function copierLien(el, lien) {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) {
+        var ta0 = document.createElement('textarea');
+        ta0.value = lien; document.body.appendChild(ta0);
+        ta0.select(); try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta0);
+        toast('Lien copié !');
+        return;
+      }
       navigator.clipboard.writeText(lien).then(function() {
         toast('Lien copié !');
       }).catch(function() {
@@ -1191,7 +1289,8 @@
             date: s.date,
             duree: s.duree || 90,
             lienDirect: s.lienDirect || '',
-            lienReplay: s.lienReplay || ''
+            lienReplay: s.lienReplay || '',
+            pasDeReplay: !!s.pasDeReplay
           };
         }),
         totalAttributions: mesSeances.length,
@@ -1263,9 +1362,129 @@
     // ============================================================
     // Attributions
     // ============================================================
+    // ------------------------------------------------------------
+    // Attributions : état local
+    // ------------------------------------------------------------
+    var ATTR_SENDING = {};        // personneId -> true pendant l'envoi
+    var ENVOIS_OK_MAP = {};       // personneId -> Date du dernier envoi réussi (historique)
+    var ENVOIS_HISTO_CHARGE = false;
+
+    function attrSeanceDate(s) {
+      if (!s || !s.date) return null;
+      if (s.date.toDate) return s.date.toDate();
+      if (s.date.seconds) return new Date(s.date.seconds * 1000);
+      var d = new Date(s.date);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function attrNomCourt(nom) {
+      var n = String(nom || '');
+      if (/tara/i.test(n)) return 'Tara V.';
+      if (/joyau/i.test(n)) return 'Joyau';
+      var base = n.split(/\s+[—–-]\s+/)[0].trim();
+      var map = { 'Introduction': 'Intro', 'Méditation': 'Médit.', 'Enseignement': 'Enseign.', 'Prosternations': 'Prostern.' };
+      if (map[base]) return map[base];
+      return base.length > 9 ? base.substr(0, 8) + '.' : base;
+    }
+
+    function attrJourLabel(d) {
+      if (!d) return 'Sans date';
+      var j = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'][d.getDay()];
+      return j + ' ' + d.getDate();
+    }
+
+    function attrHeure(d) {
+      return d ? d.getHours() + 'h' + String(d.getMinutes()).padStart(2, '0') : '';
+    }
+
+    // Date lisible pour l'email : « samedi 28 novembre à 11h00 »
+    function seanceDatePourEmail(s) {
+      var d = attrSeanceDate(s);
+      return d ? d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' à ' + attrHeure(d) : '';
+    }
+
+    function escAttr(t) {
+      return esc(t).replace(/"/g, '&quot;');
+    }
+
+    function attrEstEnDirect(s) {
+      var d = attrSeanceDate(s);
+      if (!d) return false;
+      var now = Date.now();
+      return now >= d.getTime() - 10 * 60000 && now <= d.getTime() + (s.duree || 90) * 60000;
+    }
+
+    function attrMap() {
+      var m = {};
+      STATE.attributions.forEach(function(a) { m[a.personneId + '|' + a.seanceId] = a; });
+      return m;
+    }
+
+    // Charge une fois l'historique complet des envois réussis (pour les envois faits avant cette version)
+    function chargerHistoriqueEnvois() {
+      if (ENVOIS_HISTO_CHARGE) return;
+      ENVOIS_HISTO_CHARGE = true;
+      db.collection('envois').where('type', '==', 'Email envoyé').get().then(function(snap) {
+        snap.docs.forEach(function(doc) {
+          var e = doc.data();
+          if (!e.personneId) return;
+          var d = e.horodatage && e.horodatage.toDate ? e.horodatage.toDate() : null;
+          var prev = ENVOIS_OK_MAP[e.personneId];
+          if (!prev || prev === true) ENVOIS_OK_MAP[e.personneId] = d || true;
+          else if (d && d > prev) ENVOIS_OK_MAP[e.personneId] = d;
+        });
+        renderAttributions();
+      }).catch(function(err) {
+        ENVOIS_HISTO_CHARGE = false;
+        console.warn('Historique des envois non chargé :', err.message);
+      });
+    }
+
+    function attrDateEnvoi(p) {
+      if (p.statutEnvoi === 'ok' && p.dernierEnvoi) {
+        return p.dernierEnvoi.toDate ? p.dernierEnvoi.toDate() : new Date(p.dernierEnvoi);
+      }
+      if (p.statutEnvoi === 'echec') return null;
+      var h = ENVOIS_OK_MAP[p.id];
+      return h ? (h === true ? true : h) : null;
+    }
+
+    function attrEstEnvoye(p) {
+      return !!attrDateEnvoi(p);
+    }
+
+    function attrStatutHtml(p) {
+      if (ATTR_SENDING[p.id]) {
+        return '<span class="attr-st go"><span class="attr-spin"></span>Envoi en cours…</span>';
+      }
+      if (p.statutEnvoi === 'echec') {
+        return '<span class="attr-st err" title="' + escAttr(p.erreurEnvoi || '') + '">✗ Pas parti — cliquez à nouveau</span>';
+      }
+      var d = attrDateEnvoi(p);
+      if (d === true) return '<span class="attr-st ok">✓ Envoyé</span>';
+      if (d) {
+        return '<span class="attr-st ok">✓ Envoyé le ' + String(d.getDate()).padStart(2, '0') + '/' +
+          String(d.getMonth() + 1).padStart(2, '0') + ' à ' + attrHeure(d) + '</span>';
+      }
+      return '';
+    }
+
+    function attrCelluleEnvoi(p) {
+      var dis = ATTR_SENDING[p.id] ? ' disabled style="opacity:.5"' : '';
+      return '<div class="attr-send"><button class="btn btn-primary btn-sm"' + dis +
+        ' onclick="envoyerLigne(\'' + p.id + '\')">Envoyer</button>' + attrStatutHtml(p) + '</div>';
+    }
+
+    function majLigneEnvoi(personneId) {
+      var p = STATE.personnes.find(function(x) { return x.id === personneId; });
+      var cell = document.getElementById('attr-send-' + personneId);
+      if (p && cell) cell.innerHTML = attrCelluleEnvoi(p);
+    }
+
     function renderAttributions() {
       var thead = document.getElementById('attr-thead');
       var tbody = document.getElementById('attr-tbody');
+      if (!thead || !tbody) return;
 
       if (STATE.personnes.length === 0 || STATE.seances.length === 0) {
         thead.innerHTML = '';
@@ -1273,100 +1492,348 @@
         return;
       }
 
-      // En-tête : noms des séances
-      var thHtml = '<tr><th>Participant</th>';
-      STATE.seances.forEach(function(s) {
-        var shortName = s.nom.length > 20 ? s.nom.substr(0, 20) + '…' : s.nom;
-        thHtml += '<th style="text-align:center;min-width:40px" title="' + esc(s.nom) + '">' + esc(shortName) + '</th>';
-      });
-      thHtml += '</tr>';
-      thead.innerHTML = thHtml;
+      chargerHistoriqueEnvois();
 
-      // Corps : une ligne par personne
+      var seances = STATE.seances.slice().sort(function(a, b) {
+        var da = attrSeanceDate(a), dbb = attrSeanceDate(b);
+        return (da ? da.getTime() : 0) - (dbb ? dbb.getTime() : 0);
+      });
+      var map = attrMap();
+
+      // Groupes par jour
+      var jours = [];
+      seances.forEach(function(s) {
+        var d = attrSeanceDate(s);
+        var key = d ? d.toDateString() : 'x';
+        var last = jours[jours.length - 1];
+        if (!last || last.key !== key) jours.push({ key: key, label: attrJourLabel(d), n: 1 });
+        else last.n++;
+      });
+      var debutsJour = {};
+      var idx = 0;
+      jours.forEach(function(j) { debutsJour[idx] = true; idx += j.n; });
+
+      var th1 = '<tr class="attr-days"><th class="attr-left" rowspan="2">Participant</th>';
+      jours.forEach(function(j) { th1 += '<th class="dsep" colspan="' + j.n + '">' + esc(j.label) + '</th>'; });
+      th1 += '<th class="attr-right" rowspan="2">Envoi du lien</th></tr>';
+
+      var th2 = '<tr class="attr-ses">';
+      seances.forEach(function(s, i) {
+        var d = attrSeanceDate(s);
+        var toutes = STATE.personnes.every(function(p) { return map[p.id + '|' + s.id]; });
+        th2 += '<th class="' + (debutsJour[i] ? 'dsep ' : '') + (attrEstEnDirect(s) ? 'live' : '') + '" title="' + escAttr(s.nom) + '">' +
+          '<span class="h">' + attrHeure(d) + '</span>' +
+          '<span class="n">' + esc(attrNomCourt(s.nom)) + '</span>' +
+          '<span class="c"><input type="checkbox" title="Cocher / décocher toute la colonne" ' + (toutes ? 'checked' : '') +
+          ' onchange="toggleColonne(\'' + s.id + '\', this.checked, this)"></span></th>';
+      });
+      th2 += '</tr>';
+      thead.innerHTML = th1 + th2;
+
       var html = '';
       STATE.personnes.forEach(function(p) {
-        html += '<tr>';
-        html += '<td><strong>' + esc(p.prenom + ' ' + p.nom) + '</strong></td>';
-        STATE.seances.forEach(function(s) {
-          var hasAttr = STATE.attributions.some(function(a) {
-            return a.personneId === p.id && a.seanceId === s.id;
-          });
-          html += '<td style="text-align:center">';
-          html += '<input type="checkbox" class="attr-cb" ' + (hasAttr ? 'checked' : '') +
-            ' onchange="toggleAttribution(\'' + p.id + '\',\'' + s.id + '\',this.checked)">';
-          html += '</td>';
+        var search = ((p.prenom || '') + ' ' + (p.nom || '') + ' ' + (p.email || '')).toLowerCase();
+        html += '<tr data-search="' + escAttr(search) + '">';
+        html += '<td class="attr-left"><div class="nm">' + esc((p.prenom || '') + ' ' + (p.nom || '')) + '</div>' +
+          '<div class="em">' + esc(p.email || '—') + '</div></td>';
+        seances.forEach(function(s, i) {
+          var on = !!map[p.id + '|' + s.id];
+          html += '<td class="cb' + (on ? ' on' : '') + (debutsJour[i] ? ' dsep' : '') + '">' +
+            '<input type="checkbox" class="attr-cb" ' + (on ? 'checked' : '') +
+            ' onchange="toggleAttribution(\'' + p.id + '\',\'' + s.id + '\',this.checked,this)"></td>';
         });
+        html += '<td class="attr-right" id="attr-send-' + p.id + '">' + attrCelluleEnvoi(p) + '</td>';
         html += '</tr>';
       });
       tbody.innerHTML = html;
+      filtrerAttributions();
     }
 
-    function toggleAttribution(personneId, seanceId, attribuer) {
+    function filtrerAttributions() {
+      var input = document.getElementById('attr-search');
+      var q = input ? input.value.trim().toLowerCase() : '';
+      var rows = document.querySelectorAll('#attr-tbody tr[data-search]');
+      Array.prototype.forEach.call(rows, function(tr) {
+        tr.style.display = (!q || tr.getAttribute('data-search').indexOf(q) !== -1) ? '' : 'none';
+      });
+    }
+
+    function renderAttributionsHeaderOnly() {
+      var map = attrMap();
+      var inputs = document.querySelectorAll('#attr-thead .attr-ses input');
+      var seances = STATE.seances.slice().sort(function(a, b) {
+        var da = attrSeanceDate(a), dbb = attrSeanceDate(b);
+        return (da ? da.getTime() : 0) - (dbb ? dbb.getTime() : 0);
+      });
+      Array.prototype.forEach.call(inputs, function(inp, i) {
+        var s = seances[i];
+        if (!s) return;
+        inp.checked = STATE.personnes.every(function(p) { return map[p.id + '|' + s.id]; });
+      });
+    }
+
+    // Coche / décoche une case : mise à jour locale immédiate, écriture Firestore,
+    // puis mise à jour de la page de CE participant (token)
+    function toggleAttribution(personneId, seanceId, attribuer, el) {
+      var existante = STATE.attributions.find(function(a) {
+        return a.personneId === personneId && a.seanceId === seanceId;
+      });
+      var op;
       if (attribuer) {
-        db.collection('attributions').add({
-          personneId: personneId,
-          seanceId: seanceId,
-          dateAttribution: firebase.firestore.FieldValue.serverTimestamp()
-        }).then(function() {
-          chargerDonnees();
-        });
+        if (existante) return;
+        var ref = db.collection('attributions').doc();
+        var data = { personneId: personneId, seanceId: seanceId, dateAttribution: firebase.firestore.FieldValue.serverTimestamp() };
+        STATE.attributions.push({ id: ref.id, personneId: personneId, seanceId: seanceId });
+        op = ref.set(data);
       } else {
-        // Trouver et supprimer l'attribution
-        var attr = STATE.attributions.find(function(a) {
-          return a.personneId === personneId && a.seanceId === seanceId;
-        });
-        if (attr) {
-          db.collection('attributions').doc(attr.id).delete().then(function() {
-            chargerDonnees();
-          });
-        }
+        if (!existante) return;
+        STATE.attributions = STATE.attributions.filter(function(a) { return a.id !== existante.id; });
+        op = db.collection('attributions').doc(existante.id).delete();
       }
+      if (el && el.parentNode) el.parentNode.classList.toggle('on', !!attribuer);
+      renderAttributionsHeaderOnly();
+      setSyncStatus('Enregistrement...');
+
+      op.then(function() {
+        return rebuildTokenDoc(personneId);
+      }).then(function() {
+        setSyncStatus('Synchronisé');
+      }).catch(function(err) {
+        toast('Erreur : ' + err.message, 'error');
+        setSyncStatus('Erreur');
+        chargerDonnees();
+      });
+    }
+
+    // Écrit des opérations Firestore par lots de 400 (limite Firestore : 500)
+    function commitParLots(operations) {
+      var lots = [];
+      for (var i = 0; i < operations.length; i += 400) lots.push(operations.slice(i, i + 400));
+      return lots.reduce(function(prom, lot) {
+        return prom.then(function() {
+          var batch = db.batch();
+          lot.forEach(function(op) { op(batch); });
+          return batch.commit();
+        });
+      }, Promise.resolve());
+    }
+
+    function rebuildTokensPersonnes(ids) {
+      var queue = ids.slice();
+      function suite() {
+        if (queue.length === 0) return Promise.resolve();
+        var chunk = queue.splice(0, 10);
+        return Promise.all(chunk.map(function(id) {
+          return rebuildTokenDoc(id).catch(function(err) { console.warn('Token ' + id + ':', err.message); });
+        })).then(suite);
+      }
+      return suite();
+    }
+
+    function toggleColonne(seanceId, cocher, el) {
+      var s = STATE.seances.find(function(x) { return x.id === seanceId; });
+      var map = attrMap();
+      var cibles = STATE.personnes.filter(function(p) {
+        return cocher ? !map[p.id + '|' + seanceId] : !!map[p.id + '|' + seanceId];
+      });
+      if (cibles.length === 0) return;
+      var msg = (cocher ? 'Cocher' : 'Décocher') + ' « ' + (s ? s.nom : '') + ' » pour ' + cibles.length + ' participant(s) ?';
+      if (!confirm(msg)) { if (el) el.checked = !cocher; return; }
+
+      var ops = [];
+      cibles.forEach(function(p) {
+        if (cocher) {
+          var ref = db.collection('attributions').doc();
+          ops.push(function(b) { b.set(ref, { personneId: p.id, seanceId: seanceId, dateAttribution: firebase.firestore.FieldValue.serverTimestamp() }); });
+        } else {
+          var a = map[p.id + '|' + seanceId];
+          ops.push(function(b) { b.delete(db.collection('attributions').doc(a.id)); });
+        }
+      });
+      setSyncStatus('Enregistrement...');
+      commitParLots(ops).then(function() {
+        return chargerDonneesPromise();
+      }).then(function() {
+        return rebuildTokensPersonnes(cibles.map(function(p) { return p.id; }));
+      }).then(function() {
+        setSyncStatus('Synchronisé');
+        toast('Colonne mise à jour (' + cibles.length + ' participant(s))');
+      }).catch(function(err) {
+        toast('Erreur : ' + err.message, 'error');
+        chargerDonnees();
+      });
+    }
+
+    // Recharge les données et renvoie une promesse (pour enchaîner)
+    function chargerDonneesPromise() {
+      return Promise.all([
+        db.collection('seances').orderBy('date').get(),
+        db.collection('personnes').orderBy('nom').get(),
+        db.collection('attributions').get()
+      ]).then(function(r) {
+        STATE.seances = r[0].docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); });
+        STATE.personnes = r[1].docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); });
+        STATE.attributions = r[2].docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); });
+        renderAll();
+      });
     }
 
     function attribuerToutATous() {
       if (!confirm('Attribuer toutes les séances à tous les participants ?')) return;
-      var batch = db.batch();
-      var count = 0;
-
+      var map = attrMap();
+      var ops = [];
       STATE.personnes.forEach(function(p) {
         STATE.seances.forEach(function(s) {
-          var exists = STATE.attributions.some(function(a) {
-            return a.personneId === p.id && a.seanceId === s.id;
-          });
-          if (!exists) {
+          if (!map[p.id + '|' + s.id]) {
             var ref = db.collection('attributions').doc();
-            batch.set(ref, {
-              personneId: p.id,
-              seanceId: s.id,
-              dateAttribution: firebase.firestore.FieldValue.serverTimestamp()
-            });
-            count++;
+            ops.push(function(b) { b.set(ref, { personneId: p.id, seanceId: s.id, dateAttribution: firebase.firestore.FieldValue.serverTimestamp() }); });
           }
         });
       });
-
-      if (count === 0) { toast('Tout est déjà attribué'); return; }
-
-      batch.commit().then(function() {
-        toast(count + ' attribution(s) ajoutée(s)');
-        chargerDonnees();
+      if (ops.length === 0) { toast('Tout est déjà attribué'); return; }
+      setSyncStatus('Enregistrement...');
+      commitParLots(ops).then(function() {
+        return chargerDonneesPromise();
+      }).then(function() {
+        return rebuildAllTokens();
+      }).then(function() {
+        toast(ops.length + ' attribution(s) ajoutée(s)');
       }).catch(function(err) {
         toast('Erreur : ' + err.message, 'error');
+        chargerDonnees();
       });
     }
 
     function decocherTout() {
       if (!confirm('Retirer TOUTES les attributions ?')) return;
-      var batch = db.batch();
-      STATE.attributions.forEach(function(a) {
-        batch.delete(db.collection('attributions').doc(a.id));
+      var ops = STATE.attributions.map(function(a) {
+        return function(b) { b.delete(db.collection('attributions').doc(a.id)); };
       });
-      batch.commit().then(function() {
+      if (ops.length === 0) return;
+      setSyncStatus('Enregistrement...');
+      commitParLots(ops).then(function() {
+        return chargerDonneesPromise();
+      }).then(function() {
+        return rebuildAllTokens();
+      }).then(function() {
         toast('Toutes les attributions retirées');
-        chargerDonnees();
       }).catch(function(err) {
         toast('Erreur : ' + err.message, 'error');
+        chargerDonnees();
       });
+    }
+
+    // ------------------------------------------------------------
+    // Envoi du lien (une personne) — partagé par la matrice et l'envoi groupé
+    // ------------------------------------------------------------
+    function marquerEnvoi(p, ok, err) {
+      var maj = ok
+        ? { dernierEnvoi: firebase.firestore.FieldValue.serverTimestamp(), statutEnvoi: 'ok', erreurEnvoi: '' }
+        : { statutEnvoi: 'echec', erreurEnvoi: String(err || 'Erreur inconnue').substr(0, 300) };
+      // État local immédiat
+      p.statutEnvoi = maj.statutEnvoi;
+      p.erreurEnvoi = maj.erreurEnvoi;
+      if (ok) { p.dernierEnvoi = new Date(); ENVOIS_OK_MAP[p.id] = new Date(); }
+      return db.collection('personnes').doc(p.id).update(maj).catch(function(e) {
+        console.warn('Statut d\'envoi non enregistré pour ' + p.id + ':', e.message);
+      });
+    }
+
+    function envoyerLienPersonne(p) {
+      var baseUrl = SITE_BASE_URL || (window.location.origin + window.location.pathname.replace(/admin\.html.*/, ''));
+      return rebuildTokenDoc(p.id, p.token).then(function() {
+        var seanceIds = STATE.attributions
+          .filter(function(a) { return a.personneId === p.id; })
+          .map(function(a) { return a.seanceId; });
+        var seancesListe = STATE.seances
+          .filter(function(s) { return seanceIds.indexOf(s.id) !== -1; })
+          .sort(function(a, b) { return (a.numId || 0) - (b.numId || 0); })
+          .map(function(s) { return s.nom + ' — ' + seanceDatePourEmail(s); })
+          .join('\n');
+        return emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, {
+          to_email: p.email,
+          prenom: p.prenom,
+          nom: p.nom,
+          lien_acces: baseUrl + 'index.html?t=' + p.token,
+          token: p.token,
+          seances_liste: seancesListe,
+          sender_name: SENDER_NAME || 'Célébration du Dharma 2026',
+          contact_email: CONTACT_EMAIL || 'inscriptions-festival@kadampafrance.org'
+        });
+      }).then(function() {
+        db.collection('envois').add({
+          horodatage: firebase.firestore.FieldValue.serverTimestamp(),
+          personneId: p.id, type: 'Email envoyé', details: 'Email envoyé à ' + p.email
+        }).catch(function() {});
+        return marquerEnvoi(p, true);
+      }, function(err) {
+        var txt = (err && (err.text || err.message)) || 'Erreur inconnue';
+        db.collection('envois').add({
+          horodatage: firebase.firestore.FieldValue.serverTimestamp(),
+          personneId: p.id, type: 'ÉCHEC', details: 'Échec pour ' + p.email + ' : ' + txt
+        }).catch(function() {});
+        return marquerEnvoi(p, false, txt).then(function() { throw err; });
+      });
+    }
+
+    function verifierAvantEnvoi(p) {
+      if (!emailjsConfigured()) return 'EmailJS non configuré ! Voir firebase-config.js';
+      if (!p) return 'Participant introuvable';
+      if (!p.email) return 'Pas d\'email pour ' + p.prenom + ' ' + p.nom;
+      if (!p.token) return 'Pas de lien (token) pour ' + p.prenom + ' ' + p.nom;
+      var n = STATE.attributions.filter(function(a) { return a.personneId === p.id; }).length;
+      if (n === 0) return 'Aucune séance cochée pour ' + p.prenom + ' ' + p.nom;
+      return null;
+    }
+
+    function envoyerLigne(personneId) {
+      var p = STATE.personnes.find(function(x) { return x.id === personneId; });
+      var pb = verifierAvantEnvoi(p);
+      if (pb) { toast(pb, 'error'); return; }
+      if (ATTR_SENDING[personneId]) return;
+      ATTR_SENDING[personneId] = true;
+      majLigneEnvoi(personneId);
+      envoyerLienPersonne(p).then(function() {
+        toast('Lien envoyé à ' + p.prenom + ' ' + p.nom);
+      }).catch(function(err) {
+        toast('Échec de l\'envoi à ' + p.prenom + ' ' + p.nom + ' : ' + ((err && (err.text || err.message)) || ''), 'error');
+      }).then(function() {
+        delete ATTR_SENDING[personneId];
+        majLigneEnvoi(personneId);
+      });
+    }
+
+    function envoyerNonEnvoyesAttr() {
+      if (!emailjsConfigured()) { toast('EmailJS non configuré ! Voir firebase-config.js', 'error'); return; }
+      var liste = STATE.personnes.filter(function(p) {
+        return !attrEstEnvoye(p) && !verifierAvantEnvoi(p) && !ATTR_SENDING[p.id];
+      });
+      if (liste.length === 0) { toast('Aucun participant à envoyer (déjà envoyés, ou sans séance/email)'); return; }
+      if (!confirm('Envoyer le lien à ' + liste.length + ' participant(s) qui ne l\'ont pas encore reçu ?')) return;
+
+      var btn = document.getElementById('btn-envoyer-non-envoyes');
+      if (btn) btn.disabled = true;
+      liste.forEach(function(p) { ATTR_SENDING[p.id] = true; majLigneEnvoi(p.id); });
+      var ok = 0, ko = 0, stop = false;
+
+      function suivant(i) {
+        if (i >= liste.length || stop) {
+          liste.slice(i).forEach(function(p) { delete ATTR_SENDING[p.id]; majLigneEnvoi(p.id); });
+          if (btn) btn.disabled = false;
+          toast(ok + ' lien(s) envoyé(s)' + (ko ? ', ' + ko + ' échec(s)' : '') + (stop ? ' — envoi interrompu (quota EmailJS atteint ?)' : ''), ko || stop ? 'error' : 'success');
+          return;
+        }
+        var p = liste[i];
+        envoyerLienPersonne(p).then(function() { ok++; }).catch(function(err) {
+          ko++;
+          if (err && err.status === 429) stop = true;
+        }).then(function() {
+          delete ATTR_SENDING[p.id];
+          majLigneEnvoi(p.id);
+          setTimeout(function() { suivant(i + 1); }, 600);
+        });
+      }
+      suivant(0);
     }
 
     // ============================================================
@@ -1404,7 +1871,8 @@
           if (e.type !== 'ÉCHEC') personnesDejaEnvoyees[e.personneId] = true;
         });
         personnesAEnvoyer = STATE.personnes.filter(function(p) {
-          return p.email && !personnesDejaEnvoyees[p.id];
+          return p.email && !personnesDejaEnvoyees[p.id] && !attrEstEnvoye(p) &&
+            STATE.attributions.some(function(a) { return a.personneId === p.id; });
         });
       }
 
@@ -1472,7 +1940,7 @@
           return STATE.seances
             .filter(function(s) { return seanceIds.indexOf(s.id) !== -1; })
             .sort(function(a, b) { return (a.numId || 0) - (b.numId || 0); })
-            .map(function(s) { return s.nom + ' — ' + (s.date || ''); })
+            .map(function(s) { return s.nom + ' — ' + seanceDatePourEmail(s); })
             .join('\n');
         }
 
@@ -1526,6 +1994,7 @@
 
           emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, templateParams)
             .then(function() {
+              marquerEnvoi(p, true);
               sent++;
               progressBar.style.width = Math.round((sent / total) * 100) + '%';
               progressCount.textContent = sent + '/' + total;
@@ -1533,6 +2002,7 @@
               setTimeout(function() { envoyerSuivant(index + 1); }, 500);
             })
             .catch(function(err) {
+              marquerEnvoi(p, false, err.text || err.message);
               sent++;
               errors.push({ email: p.email, error: err.text || err.message || 'Erreur inconnue' });
               progressBar.style.width = Math.round((sent / total) * 100) + '%';
@@ -1564,46 +2034,15 @@
 
       if (!confirm('Envoyer l\'email à ' + p.prenom + ' ' + p.nom + ' (' + p.email + ') ?')) return;
 
-      var baseUrl = SITE_BASE_URL || (window.location.origin + window.location.pathname.replace(/admin\.html.*/, ''));
-
-      // Reconstruire le token de cette personne
-      rebuildTokenDoc(p.id, p.token).then(function() {
-        var seanceIds = STATE.attributions
-          .filter(function(a) { return a.personneId === personneId; })
-          .map(function(a) { return a.seanceId; });
-        var seancesListe = STATE.seances
-          .filter(function(s) { return seanceIds.indexOf(s.id) !== -1; })
-          .sort(function(a, b) { return (a.numId || 0) - (b.numId || 0); })
-          .map(function(s) { return s.nom + ' — ' + (s.date || ''); })
-          .join('\n');
-
-        return emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, {
-          to_email: p.email,
-          prenom: p.prenom,
-          nom: p.nom,
-          lien_acces: baseUrl + 'index.html?t=' + p.token,
-          token: p.token,
-          seances_liste: seancesListe,
-          sender_name: SENDER_NAME || 'Célébration du Dharma 2026',
-          contact_email: CONTACT_EMAIL || 'inscriptions-festival@kadampafrance.org'
-        });
-      }).then(function() {
+      ATTR_SENDING[p.id] = true;
+      majLigneEnvoi(p.id);
+      envoyerLienPersonne(p).then(function() {
         toast('Email envoyé à ' + p.prenom + ' ' + p.nom);
-        db.collection('envois').add({
-          horodatage: firebase.firestore.FieldValue.serverTimestamp(),
-          personneId: p.id,
-          type: 'Email envoyé',
-          details: 'Email envoyé à ' + p.email
-        });
-        chargerDonnees();
       }).catch(function(err) {
-        toast('Erreur : ' + (err.text || err.message), 'error');
-        db.collection('envois').add({
-          horodatage: firebase.firestore.FieldValue.serverTimestamp(),
-          personneId: p.id,
-          type: 'ÉCHEC',
-          details: 'Échec pour ' + p.email + ' : ' + (err.text || err.message)
-        });
+        toast('Erreur : ' + ((err && (err.text || err.message)) || ''), 'error');
+      }).then(function() {
+        delete ATTR_SENDING[p.id];
+        chargerDonnees();
       });
     }
 
@@ -1774,7 +2213,13 @@
         // Vérifier les doublons avec les participants streaming existants
         var existingEmails = {};
         STATE.streaming.forEach(function(s) { existingEmails[s.email.toLowerCase()] = true; });
-        var newData = data.filter(function(d) { return !existingEmails[d.email.toLowerCase()]; });
+        var vusCSV = {};
+        var newData = data.filter(function(d) {
+          var k = d.email.toLowerCase();
+          if (existingEmails[k] || vusCSV[k]) return false;
+          vusCSV[k] = true;
+          return true;
+        });
         var dupes = data.length - newData.length;
 
         pendingCSVData = newData;
@@ -1918,7 +2363,8 @@
                 date: s.date,
                 duree: s.duree || 90,
                 lienDirect: s.lienDirect || '',
-                lienReplay: s.lienReplay || ''
+                lienReplay: s.lienReplay || '',
+                pasDeReplay: !!s.pasDeReplay
               };
             }),
             totalAttributions: STATE.seances.length,
@@ -1961,7 +2407,7 @@
 
       // S'assurer que le token est à jour
       attribuerToutesSeancesStreaming().then(function() {
-        var seancesListe = STATE.seances
+        var seancesListe = STATE.seances.slice()
           .sort(function(a, b) { return (a.numId || 0) - (b.numId || 0); })
           .map(function(s) { return s.nom; })
           .join('\n');
@@ -2019,7 +2465,7 @@
         var sent = 0;
         var errors = [];
 
-        var seancesListe = STATE.seances
+        var seancesListe = STATE.seances.slice()
           .sort(function(a, b) { return (a.numId || 0) - (b.numId || 0); })
           .map(function(s) { return s.nom; })
           .join('\n');

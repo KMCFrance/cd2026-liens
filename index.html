@@ -259,24 +259,26 @@
     .support-link {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 13.5px;
-      color: var(--gray-500);
-      text-decoration: none;
-      padding: 6px 14px;
-      border-radius: 8px;
-      transition: all 0.15s;
-      border: 1px solid var(--gray-200);
-      background: var(--gray-50);
-      font-weight: 500;
-    }
-    .support-link:hover {
-      color: var(--primary);
-      background: var(--primary-light);
-      border-color: rgba(235, 87, 15, 0.2);
-    }
-    .support-link .support-icon {
+      gap: 8px;
       font-size: 15px;
+      color: #FFFFFF;
+      text-decoration: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      transition: background 0.15s;
+      border: none;
+      background: #318F7D;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(49, 143, 125, 0.25);
+    }
+    .support-link:hover,
+    .support-link:focus-visible {
+      background: #277A6A;
+      color: #FFFFFF;
+    }
+    .support-link:focus-visible { outline: 3px solid rgba(49, 143, 125, 0.4); outline-offset: 2px; }
+    .support-link .support-icon {
+      font-size: 16px;
     }
     button.support-link { font-family: inherit; cursor: pointer; }
     .support-panel {
@@ -347,6 +349,8 @@
     .badge-replay { background: var(--primary); color: var(--white); }
     .badge-a-venir { background: var(--gray-100); color: var(--gray-400); font-style: italic; font-weight: 500; }
     .badge-replay-soon { background: var(--gold-light); color: var(--gold); font-weight: 500; }
+    .badge-no-replay { background: var(--gray-100); color: var(--gray-600); font-weight: 500; }
+    .session-note { display: block; font-size: 12.5px; font-weight: 500; color: var(--gray-500); margin-top: 2px; }
     .badge-upcoming { background: #DBEAFE; color: #1E40AF; font-weight: 500; }
 
     .live-dot {
@@ -417,28 +421,30 @@
       pointer-events: none;
     }
 
-    /* Lien de secours sous le lecteur */
+    /* Lien de secours sous le lecteur : bandeau orange pleine largeur, entièrement cliquable */
     .video-fallback-link {
       display: block;
       width: 100%;
       text-align: center;
-      padding: 12px 16px;
+      padding: 14px 18px;
       margin-top: 8px;
-      font-size: 12.5px;
-      color: var(--gray-500);
-      line-height: 1.5;
-      background: var(--gray-50);
-      border: 1px solid var(--gray-200);
-      border-radius: 8px;
-    }
-    .video-fallback-link a {
-      color: var(--primary);
+      font-size: 18.7px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: #FFFFFF;
+      background: #318F7D;
+      border-radius: 10px;
       text-decoration: none;
-      font-weight: 500;
+      box-shadow: 0 2px 8px rgba(49, 143, 125, 0.25);
+      transition: background 0.15s;
     }
-    .video-fallback-link a:hover {
-      text-decoration: underline;
+    .video-fallback-link:hover,
+    .video-fallback-link:focus-visible {
+      background: #277A6A;
+      color: #FFFFFF;
     }
+    .video-fallback-link:focus-visible { outline: 3px solid rgba(49, 143, 125, 0.4); outline-offset: 2px; }
+    .video-fallback-link u { text-decoration: underline; text-underline-offset: 3px; }
 
     /* No links */
     .no-links {
@@ -472,7 +478,8 @@
       .top-bar-left img { height: 32px; }
       .top-bar-title { font-size: 13px; }
       .day-header { padding-left: 0; }
-      .support-link { font-size: 12px; padding: 5px 10px; }
+      .support-link { font-size: 14.5px; padding: 9px 12px; width: 100%; justify-content: center; }
+      .video-fallback-link { font-size: 18.7px; padding: 12px 14px; }
       .video-player-wrap, .video-fallback-link { order: 4; }
     }
 
@@ -588,9 +595,6 @@
 
     var SEANCES_DATA = null;
     var REFRESH_INTERVAL = null;
-    // Compteur de viewers désactivé — Vimeo affiche déjà ce compteur
-    // var VIEWER_ID = 'v_' + Math.random().toString(36).substr(2, 9) + Date.now().toString(36);
-    // var VIEWER_COUNTS = {};
 
     // ============================================================
     // Date / heure
@@ -634,7 +638,9 @@
       } else if (now >= ouverture && now <= fin) {
         return { status: 'live' };
       } else {
-        if (s.lienReplay) {
+        if (s.pasDeReplay) {
+          return { status: 'no-replay' };
+        } else if (s.lienReplay) {
           return { status: 'replay' };
         } else {
           return { status: 'replay-soon' };
@@ -701,23 +707,36 @@
 
       if (REFRESH_INTERVAL) clearInterval(REFRESH_INTERVAL);
       REFRESH_INTERVAL = setInterval(function() {
-        // Ne pas re-rendre si un lecteur vidéo est en cours de lecture
-        // (sinon l'iframe Vimeo serait détruite et la vidéo coupée)
-        var playerActif = document.querySelector('.video-player-wrap.playing');
+        // Onglet en arrière-plan : on ne lit pas Firebase (économie du quota gratuit)
+        if (document.hidden) return;
+        rafraichirSeances();
+      }, 120000); // 120s
 
-        var token = getTokenFromUrl();
-        if (token) {
-          db.collection('tokens').doc(token).get().then(function(doc) {
-            if (doc.exists) {
-              SEANCES_DATA = doc.data();
-              // Re-rendre seulement si aucun player n'est actif
-              if (!playerActif) {
-                renderSeances();
-              }
-            }
-          });
+      // Au retour sur l'onglet, rafraîchir si la dernière lecture date de plus de 2 min
+      if (!window.__visibiliteBranchee) {
+        window.__visibiliteBranchee = true;
+        document.addEventListener('visibilitychange', function() {
+          if (!document.hidden && Date.now() - DERNIER_RAFRAICHISSEMENT > 120000) rafraichirSeances();
+        });
+      }
+    }
+
+    var DERNIER_RAFRAICHISSEMENT = Date.now();
+    function rafraichirSeances() {
+      DERNIER_RAFRAICHISSEMENT = Date.now();
+      // Ne pas re-rendre si un lecteur vidéo est en cours de lecture
+      // (sinon l'iframe Vimeo serait détruite et la vidéo coupée)
+      var playerActif = document.querySelector('.video-player-wrap.playing');
+      var token = getTokenFromUrl();
+      if (!token) return;
+      db.collection('tokens').doc(token).get().then(function(doc) {
+        if (doc.exists) {
+          SEANCES_DATA = doc.data();
+          if (!playerActif) renderSeances();
         }
-      }, 120000); // 120s — compatible avec 100 personnes sur le plan gratuit Firebase
+      }).catch(function(err) {
+        console.warn('Rafraîchissement impossible (réessai dans 2 min) :', err && err.message);
+      });
     }
 
     function slugify(str) {
@@ -736,7 +755,11 @@
         if (srcMatch && srcMatch[1]) url = srcMatch[1];
         else return null;
       }
-      if (url.indexOf('player.vimeo.com') !== -1) return url;
+      url = url.replace(/&amp;/g, '&');
+      if (url.indexOf('player.vimeo.com') !== -1) {
+        if (url.indexOf('autoplay=') === -1) url += (url.indexOf('?') === -1 ? '?' : '&') + 'autoplay=1';
+        return url;
+      }
 
       // Événement Vimeo : conserver le hash de confidentialité et /interaction si présents
       var eventMatch = url.match(/vimeo\.com\/event\/([A-Za-z0-9]+)(?:\/embed)?(?:\/([a-f0-9]+))?(\/interaction)?/);
@@ -753,6 +776,28 @@
         if (videoMatch[2]) embedUrl += '&h=' + videoMatch[2];
         return embedUrl;
       }
+      return null;
+    }
+
+    // Lien de secours : page Vimeo classique (vimeo.com/ID/HASH), qui fonctionne
+    // même quand l'incrustation est bloquée par les réglages de confidentialité
+    function vimeoPageUrl(raw) {
+      if (!raw) return null;
+      var url = String(raw).trim();
+      if (url.indexOf('<iframe') !== -1 || url.indexOf('<div') !== -1) {
+        var m = url.match(/src=["']([^"']+)["']/);
+        if (!m) return null;
+        url = m[1];
+      }
+      url = url.replace(/&amp;/g, '&');
+      var player = url.match(/player\.vimeo\.com\/video\/(\d+)(?:\?.*?[?&]?h=([a-f0-9]+))?/);
+      if (player) {
+        var h = (url.match(/[?&]h=([a-f0-9]+)/) || [])[1];
+        return 'https://vimeo.com/' + player[1] + (h ? '/' + h : '');
+      }
+      var ev = url.match(/vimeo\.com\/event\/(\d+)(?:\/embed)?(?:\/([a-f0-9]+))?/);
+      if (ev) return 'https://vimeo.com/event/' + ev[1] + (ev[2] ? '/' + ev[2] : '');
+      if (/^https?:\/\//.test(url)) return url;
       return null;
     }
 
@@ -883,9 +928,9 @@
         html += '    <p class="support-panel-title">Écrivez-nous à <strong class="support-email">' + SUPPORT_EMAIL + '</strong></p>';
         html += '    <p class="support-panel-sub">Objet : <em>' + escapeHtml(sujet) + '</em></p>';
         html += '    <div class="support-actions">';
-        html += '      <a class="support-btn" href="' + escapeHtml(gmailUrl) + '" target="_blank" rel="noopener">Ouvrir dans Gmail</a>';
-        html += '      <a class="support-btn" href="' + escapeHtml(outlookUrl) + '" target="_blank" rel="noopener">Ouvrir dans Outlook / Hotmail</a>';
-        html += '      <a class="support-btn" href="' + escapeHtml(mailtoUrl) + '">Ma messagerie habituelle</a>';
+        html += '      <a class="support-btn" href="' + escapeAttr(gmailUrl) + '" target="_blank" rel="noopener">Ouvrir dans Gmail</a>';
+        html += '      <a class="support-btn" href="' + escapeAttr(outlookUrl) + '" target="_blank" rel="noopener">Ouvrir dans Outlook / Hotmail</a>';
+        html += '      <a class="support-btn" href="' + escapeAttr(mailtoUrl) + '">Ma messagerie habituelle</a>';
         html += '      <button type="button" class="support-btn support-btn-copy" onclick="copierAdresse(this, \'' + SUPPORT_EMAIL + '\')">Copier l\'adresse</button>';
         html += '    </div>';
         html += '  </div>';
@@ -912,7 +957,7 @@
           var hasExtra = showPlayer || ((status.status === 'live' && s.lienDirect) || (status.status === 'replay' && s.lienReplay));
           html += '<div class="session-row' + (hasExtra ? ' has-player' : '') + '">';
           html += '  <div class="session-time-col">' + time + '</div>';
-          html += '  <div class="session-name-col">' + escapeHtml(s.nom) + '</div>';
+          html += '  <div class="session-name-col">' + escapeHtml(s.nom) + (s.pasDeReplay ? '<span class="session-note">Direct uniquement — pas d\'enregistrement</span>' : '') + '</div>';
 
           switch (status.status) {
             case 'live':
@@ -920,6 +965,9 @@
               break;
             case 'replay':
               html += '<span class="badge-status badge-replay">Replay</span>';
+              break;
+            case 'no-replay':
+              html += '<span class="badge-status badge-no-replay">Pas de replay</span>';
               break;
             case 'replay-soon':
               html += '<span class="badge-status badge-replay-soon">Replay à venir</span>';
@@ -945,15 +993,16 @@
           }
 
           // Lien de secours : toujours affiché quand un lien direct ou replay existe
-          var originalLink = (status.status === 'live') ? s.lienDirect : (status.status === 'replay' ? s.lienReplay : null);
+          var originalLink = vimeoPageUrl((status.status === 'live') ? s.lienDirect : (status.status === 'replay' ? s.lienReplay : null));
           if (originalLink) {
-            html += '<div class="video-fallback-link">';
+            var quoi = (status.status === 'live') ? 'direct' : 'replay';
+            html += '<a class="video-fallback-link" href="' + escapeAttr(originalLink.trim()) + '" target="_blank" rel="noopener">';
             if (showPlayer) {
-              html += 'Si la vidéo ne s\'affiche pas, <a href="' + escapeHtml(originalLink.trim()) + '" target="_blank" rel="noopener">cliquez ici pour ouvrir le ' + (status.status === 'live' ? 'direct' : 'replay') + ' dans un nouvel onglet</a>';
+              html += 'Si la vidéo ne s\'affiche pas, <u>cliquez ici pour ouvrir le ' + quoi + '</u>&nbsp;&#8599;';
             } else {
-              html += '<a href="' + escapeHtml(originalLink.trim()) + '" target="_blank" rel="noopener">Ouvrir le ' + (status.status === 'live' ? 'direct' : 'replay') + ' dans un nouvel onglet</a>';
+              html += 'Ouvrir le ' + quoi + '&nbsp;&#8599;';
             }
-            html += '</div>';
+            html += '</a>';
           }
 
           html += '</div>';
@@ -967,6 +1016,10 @@
       var ouverts = Array.prototype.map.call(container.querySelectorAll('.support-panel:not([hidden])'), function(el) { return el.id; });
       container.innerHTML = html;
       ouverts.forEach(function(id) { var el = document.getElementById(id); if (el) el.hidden = false; });
+    }
+
+    function escapeAttr(text) {
+      return escapeHtml(text).replace(/"/g, '&quot;');
     }
 
     function escapeHtml(text) {
