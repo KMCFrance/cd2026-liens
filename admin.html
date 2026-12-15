@@ -249,6 +249,22 @@
     .attr-empty-search td { text-align: center; color: var(--gray-400); padding: 24px; }
 
     .no-replay-label { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--gray-600); cursor: pointer; white-space: nowrap; }
+    /* ========== ÉTAT DE LA DIFFUSION ========== */
+    .diff-header { flex-wrap: wrap; gap: 12px; }
+    .diff-sub { font-size: 12.5px; color: var(--gray-500); margin-top: 2px; max-width: 640px; }
+    .diff-pill { font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 999px; white-space: nowrap; }
+    .diff-pill.on { background: var(--green-light); color: #1F6457; }
+    .diff-pill.off { background: var(--red-light); color: #B91C1C; }
+    .diff-pill.prog { background: #FEF3C7; color: #92400E; }
+    .diff-body { display: flex; gap: 32px; flex-wrap: wrap; }
+    .diff-col { display: flex; flex-direction: column; gap: 8px; min-width: 260px; }
+    .diff-label { font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--gray-500); }
+    .diff-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .diff-hint { font-size: 12.5px; color: var(--gray-500); }
+    .btn-diff-stop { background: var(--red); color: var(--white); }
+    .btn-diff-stop:hover { background: #B91C1C; }
+    .diff-card.ferme { border-color: #FCA5A5; }
+
     /* Checkbox style */
     .attr-cb { width: 16px; height: 16px; cursor: pointer; accent-color: var(--primary); }
 
@@ -346,6 +362,33 @@
 
     <!-- ===== DASHBOARD ===== -->
     <div class="tab-content active" id="tab-dashboard">
+      <!-- État de la diffusion -->
+      <div class="card diff-card" id="diff-card">
+        <div class="card-header diff-header">
+          <div>
+            <h2>État de la diffusion</h2>
+            <div class="diff-sub">Fermer l'accès coupe les directs, les replays et les liens sur la page de tous les participants (inscrits et streaming).</div>
+          </div>
+          <span class="diff-pill" id="diff-pill">…</span>
+        </div>
+        <div class="card-body diff-body">
+          <div class="diff-col">
+            <div class="diff-label">Arrêt immédiat</div>
+            <button class="btn btn-diff-stop" id="btn-diff-stop" onclick="arreterDiffusion()">&#9632; Arrêter la diffusion maintenant</button>
+            <button class="btn btn-green" id="btn-diff-open" onclick="rouvrirDiffusion()" style="display:none">&#9654; Rouvrir la diffusion</button>
+          </div>
+          <div class="diff-col">
+            <div class="diff-label">Arrêt programmé</div>
+            <div class="diff-row">
+              <input type="datetime-local" class="input input-sm" id="diff-date" style="width:190px">
+              <button class="btn btn-primary btn-sm" onclick="programmerArret()">Programmer</button>
+              <button class="btn btn-secondary btn-sm" id="btn-diff-annuler" onclick="annulerArretProgramme()" style="display:none">Annuler la programmation</button>
+            </div>
+            <div class="diff-hint" id="diff-hint">Aucun arrêt programmé.</div>
+          </div>
+        </div>
+      </div>
+
       <div class="stats-row">
         <div class="stat-card">
           <div class="stat-value" id="stat-seances">0</div>
@@ -751,6 +794,7 @@
     // État local
     // ============================================================
     var STATE = {
+      config: { arrete: false, arretProgramme: null },
       seances: [],
       personnes: [],
       attributions: [],
@@ -829,6 +873,9 @@
         renderAll();
         setSyncStatus('Synchronisé');
 
+        // État de la diffusion (document spécial dans « tokens », déjà autorisé par les règles)
+        chargerConfigDiffusion();
+
         // Charger streaming séparément (la collection peut ne pas encore exister dans les règles)
         db.collection('streaming').orderBy('nom').get().then(function(snap) {
           STATE.streaming = snap.docs.map(function(d) { return Object.assign({ id: d.id }, d.data()); });
@@ -865,6 +912,122 @@
     // ============================================================
     // Dashboard
     // ============================================================
+    // ============================================================
+    // État de la diffusion (arrêt immédiat / programmé)
+    // ============================================================
+    var CONFIG_DOC_ID = '_diffusion';   // jamais utilisé comme token (les tokens n'ont pas de « _ »)
+
+    function chargerConfigDiffusion() {
+      db.collection('tokens').doc(CONFIG_DOC_ID).get().then(function(doc) {
+        var d = doc.exists ? doc.data() : {};
+        STATE.config = { arrete: !!d.arrete, arretProgramme: d.arretProgramme || null };
+        renderDiffusion();
+      }).catch(function(err) {
+        console.warn('État de la diffusion non lu :', err.message);
+        renderDiffusion();
+      });
+    }
+
+    function dateConfig(ts) {
+      if (!ts) return null;
+      if (ts.toDate) return ts.toDate();
+      if (ts.seconds) return new Date(ts.seconds * 1000);
+      var d = new Date(ts);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function diffusionFermeeAdmin() {
+      var prog = dateConfig(STATE.config.arretProgramme);
+      return STATE.config.arrete || (prog && Date.now() >= prog.getTime());
+    }
+
+    function formatDateHeure(d) {
+      return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) +
+        ' à ' + d.getHours() + 'h' + String(d.getMinutes()).padStart(2, '0');
+    }
+
+    function renderDiffusion() {
+      var pill = document.getElementById('diff-pill');
+      if (!pill) return;
+      var prog = dateConfig(STATE.config.arretProgramme);
+      var ferme = diffusionFermeeAdmin();
+      if (ferme) {
+        pill.className = 'diff-pill off';
+        pill.textContent = STATE.config.arrete ? '■ Diffusion arrêtée' : '■ Diffusion arrêtée (arrêt programmé atteint)';
+      } else if (prog) {
+        pill.className = 'diff-pill prog';
+        pill.textContent = '● Ouverte — arrêt prévu ' + formatDateHeure(prog);
+      } else {
+        pill.className = 'diff-pill on';
+        pill.textContent = '● Diffusion ouverte';
+      }
+      document.getElementById('diff-card').classList.toggle('ferme', !!ferme);
+      document.getElementById('btn-diff-stop').style.display = ferme ? 'none' : '';
+      document.getElementById('btn-diff-open').style.display = ferme ? '' : 'none';
+      document.getElementById('btn-diff-annuler').style.display = prog ? '' : 'none';
+      document.getElementById('diff-hint').textContent = prog
+        ? 'Arrêt programmé : ' + formatDateHeure(prog) + (Date.now() >= prog.getTime() ? ' (atteint)' : '')
+        : 'Aucun arrêt programmé.';
+      var input = document.getElementById('diff-date');
+      if (!prog && document.activeElement !== input) input.value = '';
+      if (prog && document.activeElement !== input) {
+        input.value = prog.getFullYear() + '-' + String(prog.getMonth() + 1).padStart(2, '0') + '-' +
+          String(prog.getDate()).padStart(2, '0') + 'T' + String(prog.getHours()).padStart(2, '0') + ':' +
+          String(prog.getMinutes()).padStart(2, '0');
+      }
+    }
+
+    // Enregistre l'état, puis le recopie sur la page de chaque participant
+    function enregistrerConfigDiffusion(nouvelle, message) {
+      var ancienne = STATE.config;
+      setSyncStatus('Mise à jour de la diffusion...');
+      return db.collection('tokens').doc(CONFIG_DOC_ID).set({
+        arrete: !!nouvelle.arrete,
+        arretProgramme: nouvelle.arretProgramme || null,
+        majLe: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function() {
+        STATE.config = nouvelle;
+        renderDiffusion();
+        toast(message + ' — mise à jour des pages participants...');
+        return synchroniserTousLesTokens();
+      }).catch(function(err) {
+        STATE.config = ancienne;
+        renderDiffusion();
+        toast('Erreur : ' + err.message, 'error');
+      });
+    }
+
+    function arreterDiffusion() {
+      if (!confirm('Arrêter la diffusion maintenant ?\n\nTous les participants (inscrits et streaming) verront « La diffusion est terminée » à la place des vidéos et des liens. Vous pourrez rouvrir à tout moment.')) return;
+      enregistrerConfigDiffusion({ arrete: true, arretProgramme: STATE.config.arretProgramme }, 'Diffusion arrêtée');
+    }
+
+    function rouvrirDiffusion() {
+      var prog = dateConfig(STATE.config.arretProgramme);
+      var depasse = prog && Date.now() >= prog.getTime();
+      if (!confirm('Rouvrir la diffusion pour tous les participants ?' + (depasse ? '\n\nL\'arrêt programmé déjà passé sera supprimé.' : ''))) return;
+      enregistrerConfigDiffusion({ arrete: false, arretProgramme: depasse ? null : STATE.config.arretProgramme }, 'Diffusion rouverte');
+    }
+
+    function programmerArret() {
+      var v = document.getElementById('diff-date').value;
+      if (!v) { toast('Choisissez une date et une heure', 'error'); return; }
+      var d = new Date(v);
+      if (isNaN(d.getTime())) { toast('Date invalide', 'error'); return; }
+      if (d.getTime() <= Date.now() && !confirm('Cette date est déjà passée : la diffusion sera fermée immédiatement. Continuer ?')) return;
+      enregistrerConfigDiffusion({ arrete: STATE.config.arrete, arretProgramme: firebase.firestore.Timestamp.fromDate(d) },
+        'Arrêt programmé ' + formatDateHeure(d));
+    }
+
+    function annulerArretProgramme() {
+      if (!confirm('Annuler l\'arrêt programmé ?')) return;
+      document.getElementById('diff-date').value = '';
+      enregistrerConfigDiffusion({ arrete: STATE.config.arrete, arretProgramme: null }, 'Arrêt programmé annulé');
+    }
+
+    // Met à jour la pastille quand l'heure programmée arrive (sans lecture Firebase)
+    setInterval(function() { if (STATE.authenticated !== false) renderDiffusion(); }, 30000);
+
     function renderDashboard() {
       document.getElementById('stat-seances').textContent = STATE.seances.length;
       document.getElementById('stat-personnes').textContent = STATE.personnes.length;
@@ -1293,6 +1456,8 @@
             pasDeReplay: !!s.pasDeReplay
           };
         }),
+        arretDiffusion: !!STATE.config.arrete,
+        arretProgramme: STATE.config.arretProgramme || null,
         totalAttributions: mesSeances.length,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
@@ -2367,6 +2532,8 @@
                 pasDeReplay: !!s.pasDeReplay
               };
             }),
+            arretDiffusion: !!STATE.config.arrete,
+            arretProgramme: STATE.config.arretProgramme || null,
             totalAttributions: STATE.seances.length,
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
           };

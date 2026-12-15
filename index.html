@@ -446,6 +446,16 @@
     .video-fallback-link:focus-visible { outline: 3px solid rgba(49, 143, 125, 0.4); outline-offset: 2px; }
     .video-fallback-link u { text-decoration: underline; text-underline-offset: 3px; }
 
+    /* Diffusion terminée */
+    .closed-card {
+      background: rgba(255, 255, 255, 0.92); border: 1px solid var(--gray-200);
+      border-radius: 14px; padding: 36px 28px; text-align: center; margin-top: 8px;
+    }
+    .closed-card .icon { font-size: 40px; margin-bottom: 12px; }
+    .closed-card h2 { font-size: 20px; font-weight: 700; color: var(--gray-900); margin-bottom: 10px; text-wrap: balance; }
+    .closed-card p { font-size: 15px; color: var(--gray-600); line-height: 1.6; max-width: 520px; margin: 0 auto 8px; }
+    .closed-card a { color: var(--green); font-weight: 600; text-decoration: none; }
+
     /* No links */
     .no-links {
       text-align: center; padding: 48px 24px; color: var(--gray-400);
@@ -559,14 +569,14 @@
 
     <div class="programme">
       <div class="programme-title">Programme de l'événement</div>
-      <div class="programme-note">Le lien du direct est accessible 10 minutes avant le début de chaque séance.</div>
+      <div class="programme-note" id="programme-note">Le lien du direct est accessible 10 minutes avant le début de chaque séance.</div>
 
-      <div class="info-box">
+      <div class="info-box" id="info-box">
         <h3>Informations pratiques</h3>
         <ul>
           <li>Le lien du <strong>direct</strong> s'active 10 minutes avant chaque séance et se désactive à la fin</li>
           <li>Les <strong>enregistrements</strong> sont ajoutés séance par séance après la diffusion</li>
-          <li>Les enregistrements restent accessibles jusqu'au <strong>mardi 8 décembre à 12h30</strong></li>
+          <li id="info-fin-replays">Les enregistrements restent accessibles jusqu'au <strong>mardi 8 décembre à 12h30</strong></li>
           <li>Pensez à vérifier que le son est activé et utilisez le mode plein écran</li>
         </ul>
       </div>
@@ -712,6 +722,14 @@
         rafraichirSeances();
       }, 120000); // 120s
 
+      // Arrêt programmé : vérifié localement toutes les 30 s, sans lecture Firebase
+      if (!window.__verifArretBranchee) {
+        window.__verifArretBranchee = true;
+        setInterval(function() {
+          if (SEANCES_DATA && diffusionFermee(SEANCES_DATA) !== AFFICHAGE_FERME) renderSeances();
+        }, 30000);
+      }
+
       // Au retour sur l'onglet, rafraîchir si la dernière lecture date de plus de 2 min
       if (!window.__visibiliteBranchee) {
         window.__visibiliteBranchee = true;
@@ -732,7 +750,8 @@
       db.collection('tokens').doc(token).get().then(function(doc) {
         if (doc.exists) {
           SEANCES_DATA = doc.data();
-          if (!playerActif) renderSeances();
+          // Si la diffusion vient d'être arrêtée (ou rouverte), on redessine même pendant une lecture
+          if (!playerActif || diffusionFermee(SEANCES_DATA) !== AFFICHAGE_FERME) renderSeances();
         }
       }).catch(function(err) {
         console.warn('Rafraîchissement impossible (réessai dans 2 min) :', err && err.message);
@@ -875,11 +894,45 @@
       document.body.removeChild(ta);
     }
 
+    // Diffusion arrêtée par l'admin (immédiat ou à une date programmée)
+    function diffusionFermee(data) {
+      if (!data) return false;
+      if (data.arretDiffusion) return true;
+      var prog = parseDate(data.arretProgramme);
+      return !!(prog && Date.now() >= prog.getTime());
+    }
+
+    var JOURS_INFO = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+    var MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+    function majInfoFinReplays(data) {
+      var li = document.getElementById('info-fin-replays');
+      if (!li) return;
+      if (!li.dataset.def) li.dataset.def = li.innerHTML;
+      var prog = parseDate(data && data.arretProgramme);
+      if (!prog) { li.innerHTML = li.dataset.def; return; }
+      li.innerHTML = 'Les enregistrements restent accessibles jusqu\'au <strong>' + JOURS_INFO[prog.getDay()] + ' ' +
+        prog.getDate() + ' ' + MOIS_LONG[prog.getMonth()] + ' à ' + formatTime(prog) + '</strong>';
+    }
+
+    var AFFICHAGE_FERME = false;
     function renderSeances() {
       var data = SEANCES_DATA;
       if (!data) return;
 
       var container = document.getElementById('links-list');
+      var ferme = diffusionFermee(data);
+      AFFICHAGE_FERME = ferme;
+      document.getElementById('info-box').style.display = ferme ? 'none' : '';
+      document.getElementById('programme-note').style.display = ferme ? 'none' : '';
+      majInfoFinReplays(data);
+      if (ferme) {
+        container.innerHTML = '<div class="closed-card"><div class="icon">🙏</div>' +
+          '<h2>La diffusion de la Célébration du Dharma 2026 est terminée</h2>' +
+          '<p>Les directs et les enregistrements ne sont plus disponibles.</p>' +
+          '<p>Merci d\'avoir participé à cette célébration avec nous.</p>' +
+          '<p style="margin-top:16px;font-size:13px">Une question ? <a href="mailto:inscriptions-festival@kadampafrance.org">inscriptions-festival@kadampafrance.org</a></p></div>';
+        return;
+      }
 
       if (!data.seances || data.seances.length === 0) {
         container.innerHTML = '<div class="no-links"><div class="icon">📅</div>' +
